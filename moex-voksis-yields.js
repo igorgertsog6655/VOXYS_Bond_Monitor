@@ -74,6 +74,11 @@
     }).filter(Boolean);
     const labels = [];
     const overlays = [];
+    const framedLabel = (kind, labelClass, xPos, yPos, anchor, color, text, attributes = "") => {
+      const width = Math.ceil(text.length * 5.8 + 10);
+      const rectX = anchor === "end" ? xPos - width + 4 : anchor === "middle" ? xPos - width / 2 : xPos - 4;
+      return `<rect class="${kind}-frame" x="${rectX}" y="${yPos-12}" width="${width}" height="16" rx="3"/><text class="${labelClass}"${attributes} x="${xPos}" y="${yPos}" text-anchor="${anchor}" fill="${color}">${text}</text>`;
+    };
 
     if (comparison.weekAgo && comparison.current && comparison.weekAgo.date >= from) {
       const low = comparison.weekValues.reduce((best, current) => current.value < best.value ? current : best);
@@ -104,7 +109,8 @@
       }
       const highLabelY = Math.max(top+9,rangeTop-3);
       const lowLabelY = Math.min(height-bottom-1,rangeBottom+10);
-      overlays.push(`<text class="weekly-range-label" x="${rangeX+6}" y="${highLabelY}" fill="${colors[high.item.alias] || "#777"}" text-anchor="start">${formatValue(high.value)}</text>${low.item.alias !== high.item.alias ? `<text class="weekly-range-label" x="${rangeX+6}" y="${lowLabelY}" fill="${colors[low.item.alias] || "#777"}" text-anchor="start">${formatValue(low.value)}</text>` : ""}`);
+      overlays.push(framedLabel("weekly-range", "weekly-range-label", rangeX+6, highLabelY, "start", colors[high.item.alias] || "#777", formatValue(high.value)));
+      if (low.item.alias !== high.item.alias) overlays.push(framedLabel("weekly-range", "weekly-range-label", rangeX+6, lowLabelY, "start", colors[low.item.alias] || "#777", formatValue(low.value)));
       overlays.push(`<line class="weekly-average-arrow" x1="${arrowStartX}" y1="${arrowStartY}" x2="${arrowEndX}" y2="${arrowEndY}" stroke="${arrowColor}" stroke-width="1.8" marker-end="url(#${markerId})"><title>Средневзвешенное значение: ${formatValue(comparison.weekAgo.value)} → ${formatValue(comparison.current.value)}</title></line><circle cx="${arrowStartX}" cy="${arrowStartY}" r="3.5" fill="white" stroke="${arrowColor}" stroke-width="1.5"/><circle cx="${arrowEndX}" cy="${arrowEndY}" r="3.5" fill="${arrowColor}"/>`);
     }
     if (endpoints.length) {
@@ -116,7 +122,7 @@
         const anchor = px > width - right - 76 ? "end" : px < left + 76 ? "start" : "middle";
         const labelX = anchor === "end" ? px - 6 : anchor === "start" ? px + 6 : px;
         const labelY = extreme === "max" ? Math.max(top + 10, py - 8) : Math.min(height - bottom - 2, py + 15);
-        labels.push(`<circle cx="${px}" cy="${py}" r="3.5" fill="${entry.color}"/><text class="combined-endpoint-label" data-series="${entry.item.alias}" data-extreme="${extreme}" x="${labelX}" y="${labelY}" text-anchor="${anchor}" fill="${entry.color}">${formatValue(entry.value)}</text>`);
+        labels.push(`<circle cx="${px}" cy="${py}" r="3.5" fill="${entry.color}"/>${framedLabel("combined-endpoint", "combined-endpoint-label", labelX, labelY, anchor, entry.color, formatValue(entry.value), ` data-series="${entry.item.alias}" data-extreme="${extreme}"`)}`);
       };
       addLabel(highest, "max");
       if (lowest.item.alias !== highest.item.alias) addLabel(lowest, "min");
