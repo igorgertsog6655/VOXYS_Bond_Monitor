@@ -90,6 +90,7 @@
       const deltaX = arrowEndX + 12;
       labels.push('<text class="weekly-average-delta" x="' + deltaX + '" y="' + (arrowEndY + 4) + '" text-anchor="start" fill="' + arrowColor + '">' + deltaLabel + '</text>');
       const formatValue = (value) => `${value.toFixed(1).replace(".", ",")}${price ? "" : "%"}`;
+      labels.push(`<text class="weekly-average-value" x="${arrowStartX-7}" y="${arrowStartY-8}" text-anchor="end" fill="${arrowColor}" style="--average-glow:${arrowColor}"><title>Средневзвешенное значение 7 дней назад</title>${formatValue(comparison.weekAgo.value)}</text><text class="weekly-average-value" x="${arrowEndX-7}" y="${arrowEndY-8}" text-anchor="end" fill="${arrowColor}" style="--average-glow:${arrowColor}"><title>Текущее средневзвешенное значение</title>${formatValue(comparison.current.value)}</text>`);
       const range = (className, px, highValue, lowValue) => {
         const highY = y(highValue), lowY = y(lowValue);
         return `<g class="${className}" stroke="#75857c"><line x1="${px}" x2="${px}" y1="${highY}" y2="${lowY}" stroke-width="1.5" stroke-dasharray="3 3"/><line x1="${px-4}" x2="${px+4}" y1="${highY}" y2="${highY}"/><line x1="${px-4}" x2="${px+4}" y1="${lowY}" y2="${lowY}"/></g>`;
