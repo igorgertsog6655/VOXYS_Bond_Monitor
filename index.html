@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Облигации Воксис | Монитор MOEX</title>
+  <title data-en="Voxys Bonds | MOEX Monitor">Облигации Воксис | Монитор MOEX</title>
   <link rel="icon" type="image/svg+xml" href="./voxys-favicon.svg">
-  <link rel="stylesheet" href="./moex-voksis-bond-monitor.css?v=20261201-framed-chart-labels">
+  <link rel="stylesheet" href="./moex-voksis-bond-monitor.css?v=20261201-language-toggle">
 </head>
 <body>
   <main class="app">
@@ -63,49 +63,50 @@
         <span style="--x:98%;--delay:-26s;--time:10s">❄</span>
       </div>
       <div>
-        <p class="eyebrow">Облигации / MOEX ISS</p>
+        <p class="eyebrow" data-en="BONDS / MOEX ISS">Облигации / MOEX ISS</p>
         <h1 class="brand-title" aria-label="VOXYS.bonds"><img class="brand-logo" src="./voxys-logo-winter-3d-santa.png?v=20261130-santa-hat" width="2176" height="512" alt=""></h1>
       </div>
-      <div class="toolbar" aria-label="Управление отчетом">
-        <button class="icon-button theme-toggle" id="themeToggle" type="button" title="Включить тёмную тему" aria-label="Включить тёмную тему" aria-pressed="false">
+      <div class="toolbar" aria-label="Управление отчетом" data-en-aria="Report controls">
+        <label class="language-toggle" title="Русский / English"><input id="languageToggle" type="checkbox" aria-label="RUS / ENG"><span>RUS / ENG</span></label>
+        <button class="icon-button theme-toggle" id="themeToggle" type="button" title="Включить тёмную тему" aria-label="Включить тёмную тему" data-en-title="Switch to light theme" data-en-aria="Switch to light theme" aria-pressed="false">
           <i data-lucide="moon" aria-hidden="true"></i>
         </button>
-        <button class="icon-button" id="refreshButton" type="button" title="Обновить сейчас" aria-label="Обновить сейчас">
+        <button class="icon-button" id="refreshButton" type="button" title="Обновить сейчас" aria-label="Обновить сейчас" data-en-title="Refresh now" data-en-aria="Refresh now">
           <i data-lucide="refresh-cw" aria-hidden="true"></i>
         </button>
         <label class="interval">
-          <span>Дата отчета</span>
+          <span data-en="Report date">Дата отчета</span>
           <input id="reportDateInput" type="date">
         </label>
         <label class="interval">
-          <span>История</span>
+          <span data-en="History">История</span>
           <select id="historyPeriodSelect">
-            <option value="30">1 мес</option>
-            <option value="60" selected>2 мес</option>
-            <option value="90">3 мес</option>
-            <option value="180">6 мес</option>
-            <option value="365">1 год</option>
-            <option value="1095">3 года</option>
+            <option value="30" data-en="1 mo">1 мес</option>
+            <option value="60" selected data-en="2 mo">2 мес</option>
+            <option value="90" data-en="3 mo">3 мес</option>
+            <option value="180" data-en="6 mo">6 мес</option>
+            <option value="365" data-en="1 year">1 год</option>
+            <option value="1095" data-en="3 years">3 года</option>
           </select>
         </label>
-        <div class="series-toggle" aria-label="Показатели на исторических графиках">
-          <span>Графики</span>
+        <div class="series-toggle" aria-label="Показатели на исторических графиках" data-en-aria="Historical chart series">
+          <span data-en="Charts">Графики</span>
           <label>
             <input id="historyPriceToggle" type="checkbox" checked>
-            <span>Курс</span>
+            <span data-en="Price">Курс</span>
           </label>
           <label>
             <input id="historyYieldToggle" type="checkbox" checked>
-            <span>Доходность</span>
+            <span data-en="Yield">Доходность</span>
           </label>
         </div>
         <label class="interval">
-          <span>Интервал</span>
+          <span data-en="Interval">Интервал</span>
           <select id="intervalSelect">
-            <option value="15000">15 сек</option>
-            <option value="30000" selected>30 сек</option>
-            <option value="60000">1 мин</option>
-            <option value="300000">5 мин</option>
+            <option value="15000" data-en="15 sec">15 сек</option>
+            <option value="30000" selected data-en="30 sec">30 сек</option>
+            <option value="60000" data-en="1 min">1 мин</option>
+            <option value="300000" data-en="5 min">5 мин</option>
           </select>
         </label>
       </div>
@@ -114,68 +115,68 @@
     <section class="status-strip" aria-live="polite">
       <div>
         <span class="status-dot" id="statusDot"></span>
-        <span id="statusText">Готовлю первый запрос</span>
+        <span id="statusText" data-en="Preparing first request">Готовлю первый запрос</span>
       </div>
       <time id="updatedAt">-</time>
     </section>
 
-    <section class="history-section" aria-label="Отчет по облигациям">
+    <section class="history-section" aria-label="Отчет по облигациям" data-en-aria="Bond report">
       <div class="section-head">
         <div>
-          <p class="eyebrow">Статистика по выпускам</p>
-          <h2>Курс и доходность к погашению</h2>
+          <p class="eyebrow" data-en="Issue statistics">Статистика по выпускам</p>
+          <h2 data-en="Price and yield to maturity">Курс и доходность к погашению</h2>
         </div>
-        <span id="historyStatus">Загружаю историю</span>
+        <span id="historyStatus" data-en="Loading history">Загружаю историю</span>
       </div>
-      <div class="issuer-tabs" role="tablist" aria-label="Эмитент">
-        <button type="button" role="tab" data-issuer="all" aria-selected="true">Все выпуски</button>
-        <button type="button" role="tab" data-issuer="mkao" aria-selected="false">МКАО Воксис</button>
-        <button type="button" role="tab" data-issuer="ooo" aria-selected="false">ООО Воксис</button>
+      <div class="issuer-tabs" role="tablist" aria-label="Эмитент" data-en-aria="Issuer">
+        <button type="button" role="tab" data-issuer="all" aria-selected="true" data-en="All issues">Все выпуски</button>
+        <button type="button" role="tab" data-issuer="mkao" aria-selected="false" data-en="MKAO Voxys">МКАО Воксис</button>
+        <button type="button" role="tab" data-issuer="ooo" aria-selected="false" data-en="Voxys LLC">ООО Воксис</button>
       </div>
       <div class="report-list" id="historyCharts"></div>
     </section>
 
-    <section class="table-section" aria-label="Сравнение доходностей">
-      <div class="section-head"><h2>Сводная информация</h2></div>
+    <section class="table-section" aria-label="Сравнение доходностей" data-en-aria="Yield comparison">
+      <div class="section-head"><h2 data-en="Summary">Сводная информация</h2></div>
       <div id="combinedYieldLegend" class="cashflow-legend"></div>
       <div class="combined-chart-scroll">
         <div class="combined-chart-stack">
-          <div class="combined-chart-panel"><h3>Доходность к погашению, %</h3><div id="combinedYieldChart"></div></div>
-          <div class="combined-chart-panel"><h3>Курс закрытия, % от номинала</h3><div id="combinedPriceChart"></div></div>
+          <div class="combined-chart-panel"><h3 data-en="Yield to maturity, %">Доходность к погашению, %</h3><div id="combinedYieldChart"></div></div>
+          <div class="combined-chart-panel"><h3 data-en="Closing price, % of face value">Курс закрытия, % от номинала</h3><div id="combinedPriceChart"></div></div>
           <div id="combinedVolumeChart"></div>
         </div>
       </div>
     </section>
-    <section class="table-section" aria-label="Детальные данные">
+    <section class="table-section" aria-label="Детальные данные" data-en-aria="Issue details">
       <div class="section-head">
         <div>
-          <h2>Параметры выпусков</h2>
+          <h2 data-en="Issue parameters">Параметры выпусков</h2>
         </div>
       </div>
       <div class="table-wrap">
         <table>
         <thead>
           <tr>
-            <th>Бумага</th>
-            <th>Дата эмиссии</th>
-            <th title="Заявленный объём выпуска по первоначальному номиналу">Сумма эмиссии</th>
-            <th>В обращении</th>
-            <th title="Для фиксированных выпусков — ставка при размещении; для флоатеров — расчётная ставка на дату отчёта">Ставка купона</th>
-            <th>Тип купона</th>
-            <th>Ближайший купон</th>
-            <th>Сумма купона</th>
-            <th>Погашение / оферта</th>
-            <th>Доходность последней сделки</th>
+            <th data-en="Bond">Бумага</th>
+            <th data-en="Issue date">Дата эмиссии</th>
+            <th title="Заявленный объём выпуска по первоначальному номиналу" data-en-title="Announced issue size at original face value">Сумма эмиссии</th>
+            <th data-en="Outstanding">В обращении</th>
+            <th title="Для фиксированных выпусков — ставка при размещении; для флоатеров — расчётная ставка на дату отчёта" data-en-title="For fixed-rate bonds, the placement coupon; for floaters, the calculated rate as of the report date">Ставка купона</th>
+            <th data-en="Coupon type">Тип купона</th>
+            <th data-en="Next coupon">Ближайший купон</th>
+            <th data-en="Coupon amount">Сумма купона</th>
+            <th data-en="Redemption / offer">Погашение / оферта</th>
+            <th data-en="Last trade yield">Доходность последней сделки</th>
           </tr>
         </thead>
         <tbody id="rows"></tbody>
         <tfoot>
           <tr class="issue-total" id="issueTotalRow">
-            <td>Итого</td>
+            <td data-en="Total">Итого</td>
             <td></td>
             <td></td>
             <td id="totalOutstanding">-</td>
-            <td id="totalCouponRate" title="Средневзвешенная ставка по объёму в обращении; для флоатера используется ключевая ставка на дату отчёта">-</td>
+            <td id="totalCouponRate" title="Средневзвешенная ставка по объёму в обращении; для флоатера используется ключевая ставка на дату отчёта" data-en-title="Coupon rate weighted by outstanding volume; the current key rate is used for the floater">-</td>
             <td></td>
             <td></td>
             <td id="totalCouponAmount">-</td>
@@ -188,39 +189,40 @@
       </div>
     </section>
 
-    <section class="cashflow-section" aria-label="Календарь выплат">
+    <section class="cashflow-section" aria-label="Календарь выплат" data-en-aria="Bond cash flows">
       <div class="section-head">
         <div>
-          <p class="eyebrow">Будущие выплаты</p>
-          <h2>Выплаты по выпускам</h2>
+          <p class="eyebrow" data-en="Future payments">Будущие выплаты</p>
+          <h2 data-en="Payments by issue">Выплаты по выпускам</h2>
         </div>
-        <label class="cashflow-scale"><input id="cashflowLogToggle" type="checkbox"> Логарифмическая шкала</label>
-        <label class="cashflow-scale"><input id="cashflowHideSnow" type="checkbox" autocomplete="off"> Убрать снег</label>
+        <label class="cashflow-scale"><input id="cashflowLogToggle" type="checkbox"><span data-en="Log scale">Логарифмическая шкала</span></label>
+        <label class="cashflow-scale"><input id="cashflowHideSnow" type="checkbox" autocomplete="off"><span data-en="Hide snow">Убрать снег</span></label>
       </div>
       <div class="cashflow-controls">
-        <span class="cashflow-controls-title">Исполнить оферту</span>
+        <span class="cashflow-controls-title" data-en="Exercise offer">Исполнить оферту</span>
         <div id="cashflowOffers" class="cashflow-offers"></div>
       </div>
       <div id="cashflowLegend" class="cashflow-legend"></div>
-      <div class="cashflow-key"><span class="cashflow-key-solid"></span> Номинал <span class="cashflow-key-hatch"></span> Купоны</div>
+      <div class="cashflow-key"><span class="cashflow-key-solid"></span> <span data-en="Principal">Номинал</span> <span class="cashflow-key-hatch"></span> <span data-en="Coupons">Купоны</span></div>
       <div id="cashflowChart" class="cashflow-chart" aria-live="polite"></div>
       <p id="cashflowStatus" class="cashflow-status"></p>
       <div class="payment-calendar-head">
-        <div><h3>Календарь платежей</h3></div>
+        <div><h3 data-en="Payment calendar">Календарь платежей</h3></div>
         <span id="paymentCalendarRange" class="payment-calendar-range"></span>
       </div>
       <div id="paymentCalendar" class="payment-calendar" aria-live="polite"></div>
     </section>
 
     <footer class="footnote">
-      Данные загружаются с iss.moex.com. История ключевой ставки: <a href="https://kurs-rublya.ru/" target="_blank" rel="noopener noreferrer">курс рубля, данные ЦБ РФ</a>. Объём в обращении доступен на текущую дату. Исторические метрики берут ближайшую предыдущую торговую дату, если на календарную дату торгов не было.
+      <span data-en="Data is provided by iss.moex.com. Key-rate history: ">Данные загружаются с iss.moex.com. История ключевой ставки: </span><a href="https://kurs-rublya.ru/" target="_blank" rel="noopener noreferrer" data-en="RUB exchange rate, Bank of Russia data">курс рубля, данные ЦБ РФ</a><span data-en=". Outstanding volume is available as of today. Historical metrics use the latest previous trading date when no trades took place on the selected calendar date.">. Объём в обращении доступен на текущую дату. Исторические метрики берут ближайшую предыдущую торговую дату, если на календарную дату торгов не было.</span>
       <p class="copyright">&copy; Igor Gertsog, 2026</p>
     </footer>
   </main>
 
+  <script src="./moex-voksis-i18n.js?v=20261201-language-toggle" defer></script>
   <script src="./assets/lucide.min.js" defer></script>
-  <script src="./moex-voksis-cashflow.js?v=20261201-future-75days" defer></script>
-  <script src="./moex-voksis-yields.js?v=20261201-framed-chart-labels" defer></script>
-  <script src="./moex-voksis-bond-monitor.js?v=20261126-all-grid-dash" defer></script>
+  <script src="./moex-voksis-cashflow.js?v=20261201-language-toggle" defer></script>
+  <script src="./moex-voksis-yields.js?v=20261201-language-toggle" defer></script>
+  <script src="./moex-voksis-bond-monitor.js?v=20261201-language-toggle" defer></script>
 </body>
 </html>

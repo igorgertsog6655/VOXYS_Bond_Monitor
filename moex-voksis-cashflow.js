@@ -1,4 +1,6 @@
 (function (root) {
+  const tr = (ru, en) => root.VoxysI18n?.t(ru, en) ?? ru;
+  const locale = () => root.VoxysI18n?.locale || "ru-RU";
   const issues = [
     ["МКАОВокс01", "#276b51"], ["МКАОВокс02", "#d1a029"],
     ["МКАОВокс03", "#8b626e"], ["Воксис-01", "#468b9b"],
@@ -12,8 +14,8 @@
   ];
   const offerId = (offer) => `${offer.alias}:${offer.date}`;
   const million = 1000000;
-  const money = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 });
-  const whole = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 });
+  const money = new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 });
+  const whole = new Intl.NumberFormat(locale(), { maximumFractionDigits: 0 });
 
   function rows(block) {
     if (!Array.isArray(block?.columns) || !Array.isArray(block?.data)) return [];
@@ -174,11 +176,11 @@
   }
 
   function renderCalendar(calendar) {
-    const typeNames = { coupon: "Купон", amortization: "Амортизация", offer: "Оферта", maturity: "Погашение" };
-    const weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+    const typeNames = { coupon: tr("Купон", "Coupon"), amortization: tr("Амортизация", "Amortization"), offer: tr("Оферта", "Offer"), maturity: tr("Погашение", "Redemption") };
+    const weekdays = root.VoxysI18n?.language === "en" ? ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] : ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
     return calendar.months.map((month) => {
       const [year, number] = month.key.split("-").map(Number);
-      const title = new Intl.DateTimeFormat("ru-RU", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(year, number - 1, 1)));
+      const title = new Intl.DateTimeFormat(locale(), { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(year, number - 1, 1)));
       const displayTitle = title[0].toUpperCase() + title.slice(1);
       const blanks = Array.from({ length: month.firstWeekday }, () => '<span class="payment-calendar-blank" aria-hidden="true"></span>').join("");
       const trailingCount = (7 - (month.firstWeekday + month.days.length) % 7) % 7;
@@ -186,10 +188,10 @@
       const days = month.days.map((day) => {
         const entries = day.payments.map((item) => {
           const color = issues.find(([alias]) => alias === item.alias)?.[1] || "#777";
-          const amount = item.amount >= 1 ? `${money.format(item.amount)} млн ₽` : `${whole.format(item.amount * 1000)} тыс. ₽`;
+          const amount = item.amount >= 1 ? `${money.format(item.amount)} ${tr("млн ₽", "m ₽")}` : `${whole.format(item.amount * 1000)} ${tr("тыс. ₽", "k ₽")}`;
           return `<div class="payment-calendar-entry" style="--issue-color:${color}" title="${item.alias} · ${typeNames[item.type]} · ${whole.format(item.amount * million)} ₽"><span class="payment-calendar-amount">${amount}</span><span class="payment-calendar-detail">${typeNames[item.type]} · ${item.alias}</span></div>`;
         }).join("");
-        return `<div class="payment-calendar-day${day.inRange ? "" : " is-outside"}${entries ? " has-payment" : ""}${day.dayOff ? " is-day-off" : ""}" aria-label="${day.date}${day.dayOff ? " · Выходной или праздничный день" : ""}"><span class="payment-calendar-date">${day.day}</span>${entries}</div>`;
+        return `<div class="payment-calendar-day${day.inRange ? "" : " is-outside"}${entries ? " has-payment" : ""}${day.dayOff ? " is-day-off" : ""}" aria-label="${day.date}${day.dayOff ? tr(" · Выходной или праздничный день", " · Weekend or public holiday") : ""}"><span class="payment-calendar-date">${day.day}</span>${entries}</div>`;
       }).join("");
       return `<section class="payment-calendar-month" aria-label="${displayTitle}"><h4>${displayTitle}</h4><div class="payment-calendar-grid">${weekdays.map((day) => `<span class="payment-calendar-weekday">${day}</span>`).join("")}${blanks}${days}${trailingBlanks}</div></section>`;
     }).join("");
@@ -232,7 +234,7 @@
         const barHeight = Math.max(0, y(from) - y(cumulative));
         if (!barHeight) return "";
         const color = issues.find(([alias]) => alias === item.alias)?.[1] || "#777";
-        const label = `${item.alias} · ${item.kind === "coupon" ? "купон" : "номинал"} · ${item.date} · ${money.format(item.amount)} млн ₽`;
+        const label = `${item.alias} · ${item.kind === "coupon" ? tr("купон", "coupon") : tr("номинал", "principal")} · ${item.date} · ${money.format(item.amount)} ${tr("млн ₽", "m ₽")}`;
         return `<g><rect x="${center - barWidth / 2}" y="${y(cumulative)}" width="${barWidth}" height="${barHeight}" fill="${color}"/><rect x="${center - barWidth / 2}" y="${y(cumulative)}" width="${barWidth}" height="${barHeight}" fill="${item.kind === "coupon" ? "url(#couponHatch)" : "transparent"}"/><title>${label}</title></g>`;
       }).join("");
       const snow = cumulative > 0 ? `<g class="cashflow-snow-cap" aria-hidden="true" pointer-events="none" transform="translate(${center} ${y(cumulative)})"><path d="M-16 0 Q-18-4-12-6 Q-7-10-2-7 Q3-10 8-6 Q16-7 17-1 Q18 3 13 2 Q9 0 5 2 Q1 4-3 1 Q-8 4-11 1 Q-16 4-16 0Z" fill="#f8fcff" stroke="#c9dfed" stroke-width="0.8"/><path d="M-13-3 Q-7-7-2-4 Q3-7 8-3 Q12-4 14-2" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round"/></g>` : "";
@@ -240,7 +242,7 @@
       const monthLabel = `<text class="cashflow-month" x="${center}" y="${height - 9}" text-anchor="middle">${month.key.slice(5)}/${month.key.slice(2, 4)}</text>`;
       return `${parts}${hideSnow ? "" : snow}${label}${monthLabel}`;
     }).join("");
-    return `<svg class="cashflow-svg" role="img" aria-label="Помесячные выплаты по выпускам Воксис, млн рублей" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}"><defs><pattern id="couponHatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="white" stroke-opacity=".75" stroke-width="2"/></pattern></defs><text class="cashflow-axis-title" x="${left}" y="18">млн ₽</text>${grid}${yearDividers}${bars}</svg>`;
+    return `<svg class="cashflow-svg" role="img" aria-label="${tr("Помесячные выплаты по выпускам Воксис, млн рублей", "Monthly bond payments, millions of rubles")}" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}"><defs><pattern id="couponHatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="white" stroke-opacity=".75" stroke-width="2"/></pattern></defs><text class="cashflow-axis-title" x="${left}" y="18">${tr("млн ₽", "m ₽")}</text>${grid}${yearDividers}${bars}</svg>`;
   }
 
   if (typeof module !== "undefined" && module.exports) {
@@ -278,7 +280,7 @@
 
   function displayDate(iso) {
     const [year, month, day] = iso.split("-");
-    return `${day}.${month}.${year}`;
+    return root.VoxysI18n?.language === "en" ? `${day}/${month}/${year}` : `${day}.${month}.${year}`;
   }
 
   function render() {
@@ -288,7 +290,7 @@
       const quote = quotes.find((item) => item.alias === offer.alias);
       return quote?.placedSize && offer.date > date && offer.date < quote.maturityDate;
     });
-    offerControls.innerHTML = activeOffers.map((offer) => `<label class="cashflow-offer"><input type="checkbox" data-offer="${offerId(offer)}" ${choices[offerId(offer)] ? "checked" : ""}><span>${offer.alias} · ${displayDate(offer.date)}</span><a href="${offer.source}" target="_blank" rel="noopener noreferrer" title="Условия оферты" aria-label="Условия оферты ${offer.alias}"><i data-lucide="external-link" aria-hidden="true"></i></a></label>`).join("");
+    offerControls.innerHTML = activeOffers.map((offer) => `<label class="cashflow-offer"><input type="checkbox" data-offer="${offerId(offer)}" ${choices[offerId(offer)] ? "checked" : ""}><span>${offer.alias} · ${displayDate(offer.date)}</span><a href="${offer.source}" target="_blank" rel="noopener noreferrer" title="${tr("Условия оферты", "Offer terms")}" aria-label="${tr("Условия оферты", "Offer terms")} ${offer.alias}"><i data-lucide="external-link" aria-hidden="true"></i></a></label>`).join("");
     legend.innerHTML = issues.filter(([alias]) => quotes.some((item) => item.alias === alias && item.placedSize))
       .map(([alias, color]) => `<label class="cashflow-legend-item"><input type="checkbox" data-issue="${alias}" ${hiddenIssues.has(alias) ? "" : "checked"} style="accent-color:${color}"><span class="cashflow-swatch" style="--issue-color:${color}"></span>${alias}</label>`).join("");
     const series = buildPaymentSeries(quotes, schedules, choices, date, keyRate);
@@ -300,8 +302,8 @@
           .filter((payment) => payment.alias === quote.alias && payment.kind === "principal" && payment.amount > 0)
           .sort((a, b) => a.date.localeCompare(b.date))[0];
         redemptions[quote.alias] = selected
-          ? { date: selected.date, type: "О" }
-          : first ? { date: first.date, type: "П" } : null;
+          ? { date: selected.date, type: tr("О", "O") }
+          : first ? { date: first.date, type: tr("П", "R") } : null;
       }
       context.onRedemptions(redemptions);
     }
@@ -315,13 +317,13 @@
     const allHidden = issues.filter(([alias]) => quotes.some((item) => item.alias === alias && item.placedSize))
       .every(([alias]) => hiddenIssues.has(alias));
     chart.innerHTML = hasPayments ? renderSvg(chartSeries, logToggle.checked, snowToggle?.checked || false)
-      : `<p class="cashflow-empty">${allHidden ? "Не выбраны выпуски." : "Нет подтверждённого календаря выплат для выбранных выпусков."}</p>`;
+      : `<p class="cashflow-empty">${allHidden ? tr("Не выбраны выпуски.", "No issues selected.") : tr("Нет подтверждённого календаря выплат для выбранных выпусков.", "No confirmed payment schedule for the selected issues.")}</p>`;
     const calendarData = buildCalendarMonths(series, date);
     calendar.innerHTML = renderCalendar(calendarData);
     calendarRange.textContent = `${displayDate(date)} — ${displayDate(calendarData.endDate)}`;
-    const missing = series.warnings.length ? `Не хватает данных: ${series.warnings.join(", ")}. ` : "";
-    const estimate = series.estimated ? "Необъявленные купоны оценены по ставке на дату отчёта. " : "";
-    status.textContent = `${requests.size ? "Загружаю календари MOEX. " : ""}${missing}${estimate}Объём в обращении взят из текущих данных MOEX.`;
+    const missing = series.warnings.length ? tr(`Не хватает данных: ${series.warnings.join(", ")}. `, `Missing data for: ${series.warnings.join(", ")}. `) : "";
+    const estimate = series.estimated ? tr("Необъявленные купоны оценены по ставке на дату отчёта. ", "Unannounced coupons are estimated using the report-date rate. ") : "";
+    status.textContent = `${requests.size ? tr("Загружаю календари MOEX. ", "Loading MOEX schedules. ") : ""}${missing}${estimate}${tr("Объём в обращении взят из текущих данных MOEX.", "Outstanding amounts use the latest MOEX data.")}`;
     if (root.lucide) root.lucide.createIcons();
   }
 

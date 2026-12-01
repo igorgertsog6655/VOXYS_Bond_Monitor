@@ -1,4 +1,8 @@
 (function (root) {
+  const tr = (ru, en) => root.VoxysI18n?.t(ru, en) ?? ru;
+  const locale = () => root.VoxysI18n?.locale || "ru-RU";
+  const number = (value, digits = 1) => new Intl.NumberFormat(locale(), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
+  const formatDate = (iso) => new Intl.DateTimeFormat(locale(), { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
   const colors = { "МКАОВокс01": "#276b51", "МКАОВокс02": "#d1a029", "МКАОВокс03": "#8b626e", "Воксис-01": "#468b9b", "Воксис-02": "#8b9a52", "Воксис-03": "#cc7054", "Воксис-04": "#6579a4" };
   const hidden = new Set();
   const manuallySelected = new Set();
@@ -39,7 +43,7 @@
       ...(comparison.current ? [comparison.current.value] : []),
       ...(comparison.weekAgo ? [comparison.weekAgo.value] : [])
     ];
-    if (!values.length) return '<p class="cashflow-empty">Нет данных для выбранных выпусков.</p>';
+    if (!values.length) return `<p class="cashflow-empty">${tr("Нет данных для выбранных выпусков.", "No data for the selected issues.")}</p>`;
     const step = price ? 1 : 2;
     const min = Math.floor(Math.min(...values, ...(price ? [100] : [])) / step) * step;
     const max = Math.max(min + step, Math.ceil(Math.max(...values, ...(price ? [100] : [])) / step) * step);
@@ -51,7 +55,7 @@
     const ticks = [];
     for (let v = min; v <= max; v += step) {
       const isPar = price && v === 100;
-      ticks.push(`<line class="${isPar ? "combined-par-line" : "combined-grid-line"}" x1="${left}" x2="${width-right}" y1="${y(v)}" y2="${y(v)}" stroke="${isPar ? "#173f2c" : "#e3e8df"}" stroke-width="${isPar ? 2 : 0.5}"${isPar ? "" : ' stroke-opacity="0.45" stroke-dasharray="3 4"'}/><text x="${left-8}" y="${y(v)+4}" text-anchor="end">${price ? v.toFixed(2).replace(".", ",") : v + "%"}</text>`);
+      ticks.push(`<line class="${isPar ? "combined-par-line" : "combined-grid-line"}" x1="${left}" x2="${width-right}" y1="${y(v)}" y2="${y(v)}" stroke="${isPar ? "#173f2c" : "#e3e8df"}" stroke-width="${isPar ? 2 : 0.5}"${isPar ? "" : ' stroke-opacity="0.45" stroke-dasharray="3 4"'}/><text x="${left-8}" y="${y(v)+4}" text-anchor="end">${price ? number(v, 2) : v + "%"}</text>`);
     }
     const cursor = new Date(timestamp(from));
     cursor.setUTCDate(1);
@@ -65,7 +69,7 @@
     const lines = series.map((item) => {
       const color = colors[item.alias] || "#777";
       const path = item.points.map((p, i) => `${i ? "L" : "M"}${x(p.date)} ${y(p[field])}`).join(" ");
-      const points = item.points.map((p) => `<circle cx="${x(p.date)}" cy="${y(p[field])}" r="6" fill="transparent" stroke="transparent"><title>${item.alias} · ${p.date.split("-").reverse().join(".")} · ${p[field].toFixed(2).replace(".", ",")}${price ? "" : "%"}</title></circle>`).join("");
+      const points = item.points.map((p) => `<circle cx="${x(p.date)}" cy="${y(p[field])}" r="6" fill="transparent" stroke="transparent"><title>${item.alias} · ${formatDate(p.date)} · ${number(p[field], 2)}${price ? "" : "%"}</title></circle>`).join("");
       return `<g style="--line-color:${color}"><path class="issue-series-line" d="${path}" fill="none" stroke="${color}" stroke-width="4" vector-effect="non-scaling-stroke"/>${points}</g>`;
     }).join("");
     const endpoints = series.map((item) => {
@@ -74,11 +78,6 @@
     }).filter(Boolean);
     const labels = [];
     const overlays = [];
-    const framedLabel = (kind, labelClass, xPos, yPos, anchor, color, text, attributes = "") => {
-      const width = Math.ceil(text.length * 5.8 + 10);
-      const rectX = anchor === "end" ? xPos - width + 4 : anchor === "middle" ? xPos - width / 2 : xPos - 4;
-      return `<rect class="${kind}-frame" x="${rectX}" y="${yPos-12}" width="${width}" height="16" rx="3"/><text class="${labelClass}"${attributes} x="${xPos}" y="${yPos}" text-anchor="${anchor}" fill="${color}">${text}</text>`;
-    };
 
     if (comparison.weekAgo && comparison.current && comparison.weekAgo.date >= from) {
       const low = comparison.weekValues.reduce((best, current) => current.value < best.value ? current : best);
@@ -91,11 +90,11 @@
       const arrowColor = comparison.current.value > comparison.weekAgo.value ? "#00c853"
         : comparison.current.value < comparison.weekAgo.value ? "#ff1744" : "#75857c";
       const averageDelta = comparison.current.value - comparison.weekAgo.value;
-      const deltaLabel = "(" + (averageDelta > 0 ? "+" : "") + averageDelta.toFixed(1).replace(".", ",") + " п.п.)";
+      const deltaLabel = "(" + (averageDelta > 0 ? "+" : "") + number(averageDelta) + ` ${tr("п.п.", "pp")})`;
       const deltaX = arrowEndX + 12;
       labels.push('<text class="weekly-average-delta" x="' + deltaX + '" y="' + (arrowEndY + 4) + '" text-anchor="start" fill="' + arrowColor + '">' + deltaLabel + '</text>');
-      const formatValue = (value) => `${value.toFixed(1).replace(".", ",")}${price ? "" : "%"}`;
-      labels.push(`<text class="weekly-average-value" x="${arrowStartX-7}" y="${arrowStartY-8}" text-anchor="end" fill="${arrowColor}" style="--average-glow:${arrowColor}"><title>Средневзвешенное значение 7 дней назад</title>${formatValue(comparison.weekAgo.value)}</text><text class="weekly-average-value" x="${arrowEndX-7}" y="${arrowEndY-8}" text-anchor="end" fill="${arrowColor}" style="--average-glow:${arrowColor}"><title>Текущее средневзвешенное значение</title>${formatValue(comparison.current.value)}</text>`);
+      const formatValue = (value) => `${number(value)}${price ? "" : "%"}`;
+      labels.push(`<text class="weekly-average-value" x="${arrowStartX-7}" y="${arrowStartY-8}" text-anchor="end" fill="${arrowColor}" style="--average-glow:${arrowColor}"><title>${tr("Средневзвешенное значение 7 дней назад", "Weighted average 7 days earlier")}</title>${formatValue(comparison.weekAgo.value)}</text><text class="weekly-average-value" x="${arrowEndX-7}" y="${arrowEndY-8}" text-anchor="end" fill="${arrowColor}" style="--average-glow:${arrowColor}"><title>${tr("Текущее средневзвешенное значение", "Current weighted average")}</title>${formatValue(comparison.current.value)}</text>`);
       const range = (className, px, highValue, lowValue) => {
         const highY = y(highValue), lowY = y(lowValue);
         return `<g class="${className}" stroke="#75857c"><line x1="${px}" x2="${px}" y1="${highY}" y2="${lowY}" stroke-width="1.5" stroke-dasharray="3 3"/><line x1="${px-4}" x2="${px+4}" y1="${highY}" y2="${highY}"/><line x1="${px-4}" x2="${px+4}" y1="${lowY}" y2="${lowY}"/></g>`;
@@ -109,25 +108,25 @@
       }
       const highLabelY = Math.max(top+9,rangeTop-3);
       const lowLabelY = Math.min(height-bottom-1,rangeBottom+10);
-      overlays.push(framedLabel("weekly-range", "weekly-range-label", rangeX+6, highLabelY, "start", colors[high.item.alias] || "#777", formatValue(high.value)));
-      if (low.item.alias !== high.item.alias) overlays.push(framedLabel("weekly-range", "weekly-range-label", rangeX+6, lowLabelY, "start", colors[low.item.alias] || "#777", formatValue(low.value)));
-      overlays.push(`<line class="weekly-average-arrow" x1="${arrowStartX}" y1="${arrowStartY}" x2="${arrowEndX}" y2="${arrowEndY}" stroke="${arrowColor}" stroke-width="1.8" marker-end="url(#${markerId})"><title>Средневзвешенное значение: ${formatValue(comparison.weekAgo.value)} → ${formatValue(comparison.current.value)}</title></line><circle cx="${arrowStartX}" cy="${arrowStartY}" r="3.5" fill="white" stroke="${arrowColor}" stroke-width="1.5"/><circle cx="${arrowEndX}" cy="${arrowEndY}" r="3.5" fill="${arrowColor}"/>`);
+      overlays.push(`<text class="weekly-range-label" x="${rangeX+6}" y="${highLabelY}" fill="${colors[high.item.alias] || "#777"}" text-anchor="start">${formatValue(high.value)}</text>`);
+      if (low.item.alias !== high.item.alias) overlays.push(`<text class="weekly-range-label" x="${rangeX+6}" y="${lowLabelY}" fill="${colors[low.item.alias] || "#777"}" text-anchor="start">${formatValue(low.value)}</text>`);
+      overlays.push(`<line class="weekly-average-arrow" x1="${arrowStartX}" y1="${arrowStartY}" x2="${arrowEndX}" y2="${arrowEndY}" stroke="${arrowColor}" stroke-width="1.8" marker-end="url(#${markerId})"><title>${tr("Средневзвешенное значение", "Weighted average")}: ${formatValue(comparison.weekAgo.value)} → ${formatValue(comparison.current.value)}</title></line><circle cx="${arrowStartX}" cy="${arrowStartY}" r="3.5" fill="white" stroke="${arrowColor}" stroke-width="1.5"/><circle cx="${arrowEndX}" cy="${arrowEndY}" r="3.5" fill="${arrowColor}"/>`);
     }
     if (endpoints.length) {
       const highest = endpoints.reduce((best, current) => current.value > best.value ? current : best);
       const lowest = endpoints.reduce((best, current) => current.value < best.value ? current : best);
-      const formatValue = (value) => `${value.toFixed(1).replace(".", ",")}${price ? "" : "%"}`;
+      const formatValue = (value) => `${number(value)}${price ? "" : "%"}`;
       const addLabel = (entry, extreme) => {
         const px = x(entry.point.date), py = y(entry.value);
         const anchor = px > width - right - 76 ? "end" : px < left + 76 ? "start" : "middle";
         const labelX = anchor === "end" ? px - 6 : anchor === "start" ? px + 6 : px;
         const labelY = extreme === "max" ? Math.max(top + 10, py - 8) : Math.min(height - bottom - 2, py + 15);
-        labels.push(`<circle cx="${px}" cy="${py}" r="3.5" fill="${entry.color}"/>${framedLabel("combined-endpoint", "combined-endpoint-label", labelX, labelY, anchor, entry.color, formatValue(entry.value), ` data-series="${entry.item.alias}" data-extreme="${extreme}"`)}`);
+        labels.push(`<circle cx="${px}" cy="${py}" r="3.5" fill="${entry.color}"/><text class="combined-endpoint-label" data-series="${entry.item.alias}" data-extreme="${extreme}" x="${labelX}" y="${labelY}" text-anchor="${anchor}" fill="${entry.color}">${formatValue(entry.value)}</text>`);
       };
       addLabel(highest, "max");
       if (lowest.item.alias !== highest.item.alias) addLabel(lowest, "min");
     }
-    return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${price ? "Курсы" : "Доходности"} всех выбранных выпусков" class="combined-yields-svg">${ticks.join("")}${lines}${overlays.join("")}${labels.join("")}</svg>`;
+    return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${price ? tr("Курсы", "Prices") : tr("Доходности", "Yields")} ${tr("всех выбранных выпусков", "for all selected issues")}" class="combined-yields-svg">${ticks.join("")}${lines}${overlays.join("")}${labels.join("")}</svg>`;
   }
   function renderChart(items, from, to) { return renderLineChart(items, from, to); }
   function renderPrice(items, from, to) { return renderLineChart(items, from, to, true); }
@@ -147,8 +146,8 @@
 
   function renderVolume(items, from, to) {
     const days = dailyVolumes(items, from, to);
-    const heading = '<h3 class="combined-chart-title">Суммарный объём торгов за день, млн ₽</h3><p class="volume-heading"><span style="color:#5d8979">■</span> Вторичные торги &nbsp; <span style="color:#d1a029">■</span> Первичное размещение</p>';
-    if (!days.length) return heading + '<p class="cashflow-empty">Нет данных об объёмах выбранных выпусков.</p>';
+    const heading = `<h3 class="combined-chart-title">${tr("Суммарный объём торгов за день, млн ₽", "Total daily trading volume, m ₽")}</h3><p class="volume-heading"><span style="color:#5d8979">■</span> ${tr("Вторичные торги", "Secondary market")} &nbsp; <span style="color:#d1a029">■</span> ${tr("Первичное размещение", "Primary placement")}</p>`;
+    if (!days.length) return heading + `<p class="cashflow-empty">${tr("Нет данных об объёмах выбранных выпусков.", "No volume data for the selected issues.")}</p>`;
     const start = Date.parse(from + "T00:00:00Z"), end = Date.parse(to + "T00:00:00Z");
     const span = Math.max(1, end - start);
     const width = 1000, height = 106, left = 56, right = 92, top = 9, bottom = 30;
@@ -160,7 +159,7 @@
     const step = Math.max(magnitude, Math.ceil(rawStep / magnitude) * magnitude);
     const axisMax = Math.ceil(max / step) * step;
     const y = (amount) => top + plotH * (1 - amount / axisMax);
-    const fmt = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 });
+    const fmt = new Intl.NumberFormat(locale(), { maximumFractionDigits: 0 });
     let grid = "";
     for (let amount = 0; amount <= axisMax; amount += step) {
       grid += `<line class="combined-grid-line" x1="${left}" x2="${width-right}" y1="${y(amount)}" y2="${y(amount)}" stroke="#e3e8df" stroke-opacity="0.45" stroke-dasharray="3 4" stroke-width="0.5"/><text x="${left-8}" y="${y(amount)+4}" text-anchor="end">${fmt.format(amount/1000000)}</text>`;
@@ -184,12 +183,12 @@
       const barW = Math.max(0,barRight-barLeft);
       const primaryHeight = y(0)-y(primary);
       const totalHeight = y(0)-y(amount);
-      const dateLabel = date.split("-").reverse().join(".");
-      return `<g><rect x="${barLeft}" y="${y(amount)}" width="${barW}" height="${Math.max(0,totalHeight-primaryHeight)}" fill="#5d8979"/><rect x="${barLeft}" y="${y(primary)}" width="${barW}" height="${primaryHeight}" fill="#d1a029"/><title>${dateLabel} · Всего: ${fmt.format(amount)} ₽ · первичное размещение: ${fmt.format(primary)} ₽</title></g>`;
+      const dateLabel = formatDate(date);
+      return `<g><rect x="${barLeft}" y="${y(amount)}" width="${barW}" height="${Math.max(0,totalHeight-primaryHeight)}" fill="#5d8979"/><rect x="${barLeft}" y="${y(primary)}" width="${barW}" height="${primaryHeight}" fill="#d1a029"/><title>${dateLabel} · ${tr("Всего", "Total")}: ${fmt.format(amount)} ₽ · ${tr("первичное размещение", "primary placement")}: ${fmt.format(primary)} ₽</title></g>`;
     }).join("");
     const missing = items.some((item) => !(item.points || []).some((p) => p.date >= from && p.date <= to && Number.isFinite(p.turnoverRub)));
-    return heading + `<svg class="combined-yields-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Суммарный дневной объём торгов выбранных выпусков">${grid}${bars}</svg>`
-      + (missing ? '<p class="volume-heading">Сумма по доступным данным: для части выбранных выпусков объёмы отсутствуют.</p>' : "");
+    return heading + `<svg class="combined-yields-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${tr("Суммарный дневной объём торгов выбранных выпусков", "Total daily trading volume for selected issues")}">${grid}${bars}</svg>`
+      + (missing ? `<p class="volume-heading">${tr("Сумма по доступным данным: для части выбранных выпусков объёмы отсутствуют.", "Partial total: volume data is missing for some selected issues.")}</p>` : "");
   }
   if (typeof module !== "undefined" && module.exports) module.exports = { colors, renderChart, renderPrice, dailyVolumes, renderVolume, weeklyComparison };
   if (typeof document === "undefined") return;
