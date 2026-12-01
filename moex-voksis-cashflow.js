@@ -146,7 +146,7 @@
     });
   }
 
-  function buildCalendarMonths(series, reportDate, minimumDays = 60) {
+  function buildCalendarMonths(series, reportDate, minimumDays = 75) {
     const end = new Date(`${reportDate}T00:00:00Z`);
     end.setUTCDate(end.getUTCDate() + minimumDays);
     end.setUTCMonth(end.getUTCMonth() + 1, 0);
