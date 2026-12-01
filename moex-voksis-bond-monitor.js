@@ -179,14 +179,14 @@
     return `${new Intl.NumberFormat(locale(), {
       minimumFractionDigits: digits,
       maximumFractionDigits: digits
-    }).format(number)} ₽`;
+    }).format(number)} ${tr("₽", "RUR")}`;
   }
 
   function formatMillionsRub(value) {
     if (value === null || value === undefined || value === "") return "-";
     const number = Number(value);
     if (!Number.isFinite(number)) return "-";
-    return `${formatNumber(number / 1000000, 2)} ${tr("млн ₽", "m ₽")}`;
+    return `${formatNumber(number / 1000000, 2)} ${tr("млн ₽", "m RUR")}`;
   }
 
   function formatDate(value) {
@@ -1062,7 +1062,7 @@
             <span class="secid">${item.secid || "-"}</span>
           </div>
           <canvas aria-label="${tr("График курса и доходности", "Price and yield chart")} ${item.alias}"></canvas>
-          <div class="volume-heading">${tr("Объём торгов за день, млн ₽", "Daily trading volume, m ₽")}</div>
+          <div class="volume-heading">${tr("Объём торгов за день, млн ₽", "Daily trading volume, m RUR")}</div>
           <canvas class="volume-chart" aria-label="${tr("Дневной объём торгов", "Daily trading volume")} ${item.alias}"></canvas>
         </div>
         <aside class="metrics-panel">

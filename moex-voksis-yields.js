@@ -146,7 +146,7 @@
 
   function renderVolume(items, from, to) {
     const days = dailyVolumes(items, from, to);
-    const heading = `<h3 class="combined-chart-title">${tr("Суммарный объём торгов за день, млн ₽", "Total daily trading volume, m ₽")}</h3><p class="volume-heading"><span style="color:#5d8979">■</span> ${tr("Вторичные торги", "Secondary market")} &nbsp; <span style="color:#d1a029">■</span> ${tr("Первичное размещение", "Primary placement")}</p>`;
+    const heading = `<h3 class="combined-chart-title">${tr("Суммарный объём торгов за день, млн ₽", "Total daily trading volume, m RUR")}</h3><p class="volume-heading"><span style="color:#5d8979">■</span> ${tr("Вторичные торги", "Secondary market")} &nbsp; <span style="color:#d1a029">■</span> ${tr("Первичное размещение", "Primary placement")}</p>`;
     if (!days.length) return heading + `<p class="cashflow-empty">${tr("Нет данных об объёмах выбранных выпусков.", "No volume data for the selected issues.")}</p>`;
     const start = Date.parse(from + "T00:00:00Z"), end = Date.parse(to + "T00:00:00Z");
     const span = Math.max(1, end - start);
@@ -184,7 +184,7 @@
       const primaryHeight = y(0)-y(primary);
       const totalHeight = y(0)-y(amount);
       const dateLabel = formatDate(date);
-      return `<g><rect x="${barLeft}" y="${y(amount)}" width="${barW}" height="${Math.max(0,totalHeight-primaryHeight)}" fill="#5d8979"/><rect x="${barLeft}" y="${y(primary)}" width="${barW}" height="${primaryHeight}" fill="#d1a029"/><title>${dateLabel} · ${tr("Всего", "Total")}: ${fmt.format(amount)} ₽ · ${tr("первичное размещение", "primary placement")}: ${fmt.format(primary)} ₽</title></g>`;
+      return `<g><rect x="${barLeft}" y="${y(amount)}" width="${barW}" height="${Math.max(0,totalHeight-primaryHeight)}" fill="#5d8979"/><rect x="${barLeft}" y="${y(primary)}" width="${barW}" height="${primaryHeight}" fill="#d1a029"/><title>${dateLabel} · ${tr("Всего", "Total")}: ${fmt.format(amount)} ${tr("₽", "RUR")} · ${tr("первичное размещение", "primary placement")}: ${fmt.format(primary)} ${tr("₽", "RUR")}</title></g>`;
     }).join("");
     const missing = items.some((item) => !(item.points || []).some((p) => p.date >= from && p.date <= to && Number.isFinite(p.turnoverRub)));
     return heading + `<svg class="combined-yields-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${tr("Суммарный дневной объём торгов выбранных выпусков", "Total daily trading volume for selected issues")}">${grid}${bars}</svg>`

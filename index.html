@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title data-en="Voxys Bonds | MOEX Monitor">Облигации Воксис | Монитор MOEX</title>
   <link rel="icon" type="image/svg+xml" href="./voxys-favicon.svg">
-  <link rel="stylesheet" href="./moex-voksis-bond-monitor.css?v=20261201-translation-fix">
+  <link rel="stylesheet" href="./moex-voksis-bond-monitor.css?v=20261201-language-switch">
 </head>
 <body>
   <main class="app">
@@ -67,7 +67,12 @@
         <h1 class="brand-title" aria-label="VOXYS.bonds"><img class="brand-logo" src="./voxys-logo-winter-3d-santa.png?v=20261130-santa-hat" width="2176" height="512" alt=""></h1>
       </div>
       <div class="toolbar" aria-label="Управление отчетом" data-en-aria="Report controls">
-        <label class="language-toggle" title="Русский / English"><input id="languageToggle" type="checkbox" aria-label="RUS / ENG"><span>RUS / ENG</span></label>
+        <label class="language-switch" title="Язык интерфейса / Interface language">
+          <input id="languageToggle" type="checkbox" role="switch" aria-label="Язык интерфейса" data-en-aria="Interface language">
+          <span class="language-switch-thumb" aria-hidden="true"></span>
+          <span class="language-option language-option-ru">RUS</span>
+          <span class="language-option language-option-en">ENG</span>
+        </label>
         <button class="icon-button theme-toggle" id="themeToggle" type="button" title="Включить тёмную тему" aria-label="Включить тёмную тему" data-en-title="Switch to light theme" data-en-aria="Switch to light theme" aria-pressed="false">
           <i data-lucide="moon" aria-hidden="true"></i>
         </button>
@@ -214,15 +219,15 @@
     </section>
 
     <footer class="footnote">
-      <span data-en="Data is provided by iss.moex.com. Key-rate history: ">Данные загружаются с iss.moex.com. История ключевой ставки: </span><a href="https://kurs-rublya.ru/" target="_blank" rel="noopener noreferrer" data-en="RUB exchange rate, Bank of Russia data">курс рубля, данные ЦБ РФ</a><span data-en=". Outstanding volume is available as of today. Historical metrics use the latest previous trading date when no trades took place on the selected calendar date.">. Объём в обращении доступен на текущую дату. Исторические метрики берут ближайшую предыдущую торговую дату, если на календарную дату торгов не было.</span>
+      <span data-en="Data is provided by iss.moex.com. Key-rate history: ">Данные загружаются с iss.moex.com. История ключевой ставки: </span><a href="https://kurs-rublya.ru/" target="_blank" rel="noopener noreferrer" data-en="RUR exchange rate, Bank of Russia data">курс рубля, данные ЦБ РФ</a><span data-en=". Outstanding volume is available as of today. Historical metrics use the latest previous trading date when no trades took place on the selected calendar date.">. Объём в обращении доступен на текущую дату. Исторические метрики берут ближайшую предыдущую торговую дату, если на календарную дату торгов не было.</span>
       <p class="copyright">&copy; Igor Gertsog, 2026</p>
     </footer>
   </main>
 
-  <script src="./moex-voksis-i18n.js?v=20261201-translation-fix" defer></script>
+  <script src="./moex-voksis-i18n.js?v=20261201-rur" defer></script>
   <script src="./assets/lucide.min.js" defer></script>
-  <script src="./moex-voksis-cashflow.js?v=20261201-translation-fix" defer></script>
-  <script src="./moex-voksis-yields.js?v=20261201-translation-fix" defer></script>
-  <script src="./moex-voksis-bond-monitor.js?v=20261201-translation-fix" defer></script>
+  <script src="./moex-voksis-cashflow.js?v=20261201-rur" defer></script>
+  <script src="./moex-voksis-yields.js?v=20261201-rur" defer></script>
+  <script src="./moex-voksis-bond-monitor.js?v=20261201-rur" defer></script>
 </body>
 </html>

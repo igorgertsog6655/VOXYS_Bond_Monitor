@@ -188,8 +188,8 @@
       const days = month.days.map((day) => {
         const entries = day.payments.map((item) => {
           const color = issues.find(([alias]) => alias === item.alias)?.[1] || "#777";
-          const amount = item.amount >= 1 ? `${money.format(item.amount)} ${tr("млн ₽", "m ₽")}` : `${whole.format(item.amount * 1000)} ${tr("тыс. ₽", "k ₽")}`;
-          return `<div class="payment-calendar-entry" style="--issue-color:${color}" title="${item.alias} · ${typeNames[item.type]} · ${whole.format(item.amount * million)} ₽"><span class="payment-calendar-amount">${amount}</span><span class="payment-calendar-detail">${typeNames[item.type]} · ${item.alias}</span></div>`;
+          const amount = item.amount >= 1 ? `${money.format(item.amount)} ${tr("млн ₽", "m RUR")}` : `${whole.format(item.amount * 1000)} ${tr("тыс. ₽", "k RUR")}`;
+          return `<div class="payment-calendar-entry" style="--issue-color:${color}" title="${item.alias} · ${typeNames[item.type]} · ${whole.format(item.amount * million)} ${tr("₽", "RUR")}"><span class="payment-calendar-amount">${amount}</span><span class="payment-calendar-detail">${typeNames[item.type]} · ${item.alias}</span></div>`;
         }).join("");
         return `<div class="payment-calendar-day${day.inRange ? "" : " is-outside"}${entries ? " has-payment" : ""}${day.dayOff ? " is-day-off" : ""}" aria-label="${day.date}${day.dayOff ? tr(" · Выходной или праздничный день", " · Weekend or public holiday") : ""}"><span class="payment-calendar-date">${day.day}</span>${entries}</div>`;
       }).join("");
@@ -234,7 +234,7 @@
         const barHeight = Math.max(0, y(from) - y(cumulative));
         if (!barHeight) return "";
         const color = issues.find(([alias]) => alias === item.alias)?.[1] || "#777";
-        const label = `${item.alias} · ${item.kind === "coupon" ? tr("купон", "coupon") : tr("номинал", "principal")} · ${item.date} · ${money.format(item.amount)} ${tr("млн ₽", "m ₽")}`;
+        const label = `${item.alias} · ${item.kind === "coupon" ? tr("купон", "coupon") : tr("номинал", "principal")} · ${item.date} · ${money.format(item.amount)} ${tr("млн ₽", "m RUR")}`;
         return `<g><rect x="${center - barWidth / 2}" y="${y(cumulative)}" width="${barWidth}" height="${barHeight}" fill="${color}"/><rect x="${center - barWidth / 2}" y="${y(cumulative)}" width="${barWidth}" height="${barHeight}" fill="${item.kind === "coupon" ? "url(#couponHatch)" : "transparent"}"/><title>${label}</title></g>`;
       }).join("");
       const snow = cumulative > 0 ? `<g class="cashflow-snow-cap" aria-hidden="true" pointer-events="none" transform="translate(${center} ${y(cumulative)})"><path d="M-16 0 Q-18-4-12-6 Q-7-10-2-7 Q3-10 8-6 Q16-7 17-1 Q18 3 13 2 Q9 0 5 2 Q1 4-3 1 Q-8 4-11 1 Q-16 4-16 0Z" fill="#f8fcff" stroke="#c9dfed" stroke-width="0.8"/><path d="M-13-3 Q-7-7-2-4 Q3-7 8-3 Q12-4 14-2" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round"/></g>` : "";
@@ -242,7 +242,7 @@
       const monthLabel = `<text class="cashflow-month" x="${center}" y="${height - 9}" text-anchor="middle">${month.key.slice(5)}/${month.key.slice(2, 4)}</text>`;
       return `${parts}${hideSnow ? "" : snow}${label}${monthLabel}`;
     }).join("");
-    return `<svg class="cashflow-svg" role="img" aria-label="${tr("Помесячные выплаты по выпускам Воксис, млн рублей", "Monthly bond payments, millions of rubles")}" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}"><defs><pattern id="couponHatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="white" stroke-opacity=".75" stroke-width="2"/></pattern></defs><text class="cashflow-axis-title" x="${left}" y="18">${tr("млн ₽", "m ₽")}</text>${grid}${yearDividers}${bars}</svg>`;
+    return `<svg class="cashflow-svg" role="img" aria-label="${tr("Помесячные выплаты по выпускам Воксис, млн рублей", "Monthly bond payments, millions of rubles")}" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}"><defs><pattern id="couponHatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="white" stroke-opacity=".75" stroke-width="2"/></pattern></defs><text class="cashflow-axis-title" x="${left}" y="18">${tr("млн ₽", "m RUR")}</text>${grid}${yearDividers}${bars}</svg>`;
   }
 
   if (typeof module !== "undefined" && module.exports) {
