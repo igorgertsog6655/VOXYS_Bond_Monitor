@@ -48,6 +48,7 @@ h1 { margin: 0; color: var(--accent-strong); font: 600 39px/1.15 "Lora", Georgia
 .sticky-header { position: fixed; z-index: 50; inset: 0 0 auto; min-height: var(--sticky-header-height); display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 6px max(18px, calc((100vw - 1560px) / 2)); border-bottom: 0; background: var(--sticky-sky); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .topbar .eyebrow, .topbar .interval > span, .topbar .series-toggle > span { color: #173f2c; }
 .holiday-snow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
+.holiday-snow-sticky { z-index: 4; }
 .holiday-snow span { position: absolute; left: var(--x); top: -24px; color: #fff; text-shadow: 0 1px 3px rgba(41, 95, 134, .35); font-size: 15px; opacity: 0; animation: holiday-fall var(--time) var(--delay) linear infinite; animation-duration: calc(var(--time) + var(--time)); }
 .holiday-snow span:nth-child(even) { font-size: 10px; }
 @keyframes holiday-fall { 0% { top: -24px; transform: translateX(0) rotate(0deg); opacity: 0; } 12% { opacity: .65; } 80% { opacity: .5; } 100% { top: calc(100% - 12px); transform: translateX(22px) rotate(150deg); opacity: 0; } }
