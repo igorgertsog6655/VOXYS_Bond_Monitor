@@ -32,16 +32,24 @@ async function request(url) {
   if (active >= 5) await new Promise((resolveWait) => waiters.push(resolveWait));
   active++;
   try {
-    let response;
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 1; attempt <= 4; attempt++) {
       try {
-        response = await fetch(url, { signal: AbortSignal.timeout(25000), headers: { "User-Agent": "VOXYS-Bond-Monitor/1.0" } });
+        const response = await fetch(url, { signal: AbortSignal.timeout(25000), headers: { "User-Agent": "VOXYS-Bond-Monitor/1.0" } });
         if (response.ok) return await response.json();
-        if (response.status < 500) throw new Error(`HTTP ${response.status}: ${url}`);
+        const retryable = response.status === 429 || response.status >= 500;
+        if (!retryable || attempt === 4) throw new Error(`HTTP ${response.status}: ${url}`);
+        const retryAfter = Number(response.headers.get("retry-after"));
+        const delay = Number.isFinite(retryAfter) && retryAfter > 0
+          ? Math.min(retryAfter * 1000, 30000)
+          : 1000 * (2 ** (attempt - 1));
+        console.warn(`MOEX returned ${response.status}; retry ${attempt}/4 in ${Math.round(delay / 1000)}s.`);
+        await new Promise((resolveWait) => setTimeout(resolveWait, delay));
       } catch (error) {
-        if (attempt) throw error;
+        if (attempt === 4 || /^HTTP 4\d\d:/.test(error.message)) throw error;
+        const delay = 1000 * (2 ** (attempt - 1));
+        console.warn(`Request failed; retry ${attempt}/4 in ${Math.round(delay / 1000)}s: ${error.message}`);
+        await new Promise((resolveWait) => setTimeout(resolveWait, delay));
       }
-      await new Promise((resolveWait) => setTimeout(resolveWait, 800 * (attempt + 1)));
     }
     throw new Error(`MOEX request failed: ${url}`);
   } finally {
@@ -207,6 +215,9 @@ for (let index = 0; index < quoteResults.length; index++) {
   console.error(`Keeping previous ${aliases[index]} data: ${quoteResults[index].reason?.message || "update failed"}`);
 }
 
+const missingAliases = issues.filter(({ secid }) => !result.quotes.some((quote) => quote.secid === secid)).map(({ alias }) => alias);
+if (missingAliases.length) throw new Error(`No fresh or saved data for: ${missingAliases.join(", ")}`);
+
 try {
   const rates = await request("https://kurs-rublya.ru/api/v1/key-rates/cbr/history/?limit=100");
   if (Array.isArray(rates.decisions) && rates.decisions.length) result.keyRates = rates.decisions;
@@ -214,7 +225,6 @@ try {
   console.error(`Keeping previous key-rate history: ${error.message}`);
 }
 
-if (!result.quotes.length) throw new Error("No current quotes could be collected and no previous cache exists.");
 result.quotes.sort((a, b) => issues.findIndex((item) => item.alias === a.alias) - issues.findIndex((item) => item.alias === b.alias));
 result.reports.sort((a, b) => issues.findIndex((item) => item.alias === a.alias) - issues.findIndex((item) => item.alias === b.alias));
 await mkdir(dirname(outPath), { recursive: true });

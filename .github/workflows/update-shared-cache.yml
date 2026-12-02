@@ -15,6 +15,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -22,8 +23,22 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Collect MOEX data
-        run: node scripts/update-shared-cache.mjs
+      - name: Collect MOEX data with retries
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            echo "Collection attempt ${attempt}/3"
+            if node scripts/update-shared-cache.mjs; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              delay=$((attempt * 20))
+              echo "Collection failed; retrying in ${delay}s."
+              sleep "$delay"
+            fi
+          done
+          echo "All collection attempts failed."
+          exit 1
       - name: Save newer cache
         run: |
           git config user.name "github-actions[bot]"
