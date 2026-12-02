@@ -668,11 +668,13 @@
     return ((now - old) / Math.abs(old)) * 100;
   }
 
-  function getEffectiveMaturityDate(item) {
+  function getEffectiveMaturityDate(item, reportDateIso) {
     const maturity = parseDate(item.maturityDate);
     const option = parseDate(item.optionDate);
-    if (maturity && option) return maturity < option ? maturity : option;
-    return option || maturity;
+    const reportDate = parseDate(reportDateIso);
+    return [maturity, option]
+      .filter((date) => date && (!reportDate || date >= reportDate))
+      .sort((a, b) => a - b)[0] || null;
   }
 
   function getChartOptions() {
@@ -1102,8 +1104,8 @@
     historyCharts.innerHTML = "";
     const visibleItems = items.filter((item) => matchesIssuer(item.alias) && (item.points || []).length);
     const sorted = [...visibleItems].sort((a, b) => {
-      const aTime = getEffectiveMaturityDate(a)?.getTime() ?? Number.POSITIVE_INFINITY;
-      const bTime = getEffectiveMaturityDate(b)?.getTime() ?? Number.POSITIVE_INFINITY;
+      const aTime = getEffectiveMaturityDate(a, reportDateIso)?.getTime() ?? Number.POSITIVE_INFINITY;
+      const bTime = getEffectiveMaturityDate(b, reportDateIso)?.getTime() ?? Number.POSITIVE_INFINITY;
       return aTime - bTime;
     });
     const chartOptions = getChartOptions();
@@ -1223,7 +1225,7 @@
 
       const failures = results.filter((result) => result.status === "rejected").length;
       setStatus(failures ? "bad" : "ok", failures
-        ? tr(`MOEX: не обновлено выпусков ${failures} из ${aliases.length}${lastQuotes.some((quote) => !quote.error) ? "; показаны последние доступные данные" : "; сохранённых данных нет"}`, `MOEX: ${failures} of ${aliases.length} issues were not updated${lastQuotes.some((quote) => !quote.error) ? "; showing the latest available data" : "; no saved data available"}`)
+        ? tr(`MOEX: не обновлено выпусков ${failures} из ${aliases.length}${lastQuotes.some((quote) => !quote.error) ? "; показаны последние доступные данные" : "; сохранённых данных нет"}${updatedAt.textContent ? `; данные по состоянию на ${updatedAt.textContent}` : ""}`, `MOEX: ${failures} of ${aliases.length} issues were not updated${lastQuotes.some((quote) => !quote.error) ? "; showing the latest available data" : "; no saved data available"}${updatedAt.textContent ? `; data as of ${updatedAt.textContent}` : ""}`)
         : tr("Данные обновлены", "Data updated"));
       if (!failures) {
         quoteRetryAfter = 0;
