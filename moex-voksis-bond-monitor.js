@@ -9,6 +9,7 @@
     ["Воксис-04", "RU000A10C8K3"]
   ]);
   const apiBase = "https://iss.moex.com/iss";
+  const sharedCachePath = "./data/shared-cache.json";
   const floatingCoupons = new Set(["RU000A10AC67"]);
   const couponTerms = new Map([["RU000A10AC67", tr("КС + 7 п.п.", "Key Rate + 7 pp")]]);
   const edisclosureOptions = [
@@ -48,6 +49,8 @@
   const historyStatus = document.querySelector("#historyStatus");
 
   let refreshTimer = 0;
+  let sharedCacheTimer = 0;
+  let quoteRetryAfter = 0;
   let resolved = new Map();
   const snapshotRequests = new Map();
   let reportCache = new Map();
@@ -80,12 +83,83 @@
     }
   }
 
+  async function loadSharedCache() {
+    try {
+      const signal = typeof AbortSignal !== "undefined" && AbortSignal.timeout
+        ? AbortSignal.timeout(8000) : undefined;
+      const response = await fetch(`${sharedCachePath}?v=${Date.now()}`, { cache: "no-store", signal });
+      if (!response.ok) return false;
+      const cache = await response.json();
+      const generatedAt = Date.parse(cache.generatedAt);
+      if (cache.version !== 1 || !Number.isFinite(generatedAt)) return false;
+      const localQuotes = readSaved("quotes");
+      const cacheIsNewerThanLocal = !localQuotes?.savedAt || generatedAt > localQuotes.savedAt;
+      let sharedReportUpdated = false;
+      if (cacheIsNewerThanLocal && Array.isArray(cache.quotes) && cache.quotes.length) {
+        const sharedQuotes = cache.quotes.map((quote) => ({
+          ...quote,
+          couponType: floatingCoupons.has(quote.secid) ? tr("Флоатер", "Floater") : tr("Фикс", "Fixed")
+        }));
+        saveData("quotes", sharedQuotes);
+        lastQuotes = sharedQuotes;
+        renderQuotes(sharedQuotes);
+        updatedAt.textContent = formatDateTime(generatedAt);
+        setStatus("", tr(`Общие данные от ${formatDateTime(generatedAt)}`, `Shared data from ${formatDateTime(generatedAt)}`));
+      }
+      if (Array.isArray(cache.reports) && cache.reports.length) {
+        const savedReport = readSaved("report:shared");
+        if (!savedReport?.savedAt || generatedAt > savedReport.savedAt) {
+          saveData("report:shared", cache.reports);
+          sharedReportUpdated = true;
+          lastReportItems = cache.reports.map((item) => ({
+            ...item,
+            optionDate: getEdisclosureOptionDate(item.alias, { secid: item.secid }, {})
+          }));
+        }
+      }
+      if (cacheIsNewerThanLocal && cache.keyRates?.length) {
+        keyRateDecisions = cache.keyRates;
+        keyRateLoadedAt = generatedAt;
+        saveData("key-rates", keyRateDecisions);
+      }
+      if (cache.initialCouponRates && typeof cache.initialCouponRates === "object") {
+        const savedRates = readSaved("initial-coupons");
+        if (!savedRates?.savedAt || generatedAt > savedRates.savedAt) {
+          for (const [secid, rate] of Object.entries(cache.initialCouponRates)) initialCouponRates.set(secid, rate);
+          saveData("initial-coupons", cache.initialCouponRates);
+        }
+      }
+      if (cache.issueTerms && typeof cache.issueTerms === "object") {
+        for (const [secid, terms] of Object.entries(cache.issueTerms)) {
+          const saved = readSaved(`issue-terms:${secid}`);
+          if (!saved?.savedAt || generatedAt > saved.savedAt) {
+            issueTerms.set(secid, terms);
+            saveData(`issue-terms:${secid}`, terms);
+          }
+        }
+      }
+      if (cache.schedules && typeof cache.schedules === "object") {
+        for (const [secid, schedule] of Object.entries(cache.schedules)) {
+          const key = `voxys-monitor:cashflow:${secid}`;
+          let saved;
+          try { saved = JSON.parse(localStorage.getItem(key)); } catch (_) {}
+          if (!saved?.savedAt || generatedAt > saved.savedAt) {
+            try { localStorage.setItem(key, JSON.stringify({ savedAt: generatedAt, data: schedule })); } catch (_) {}
+          }
+        }
+      }
+      if (sharedReportUpdated) renderReport(lastReportItems, reportDateInput.value || todayIso());
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   function readReportHistory(cacheKey, reportDateIso, days) {
     const exact = readSaved(`report:${cacheKey}`);
-    if (Array.isArray(exact?.data) && exact.data.some((item) => item.points?.length)) return exact;
+    let best = Array.isArray(exact?.data) && exact.data.some((item) => item.points?.length) ? exact : null;
     const from = toIsoDate(addDays(reportDateIso, -Number(days)));
     const prefix = "voxys-monitor:report:";
-    let best = null;
     try {
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
@@ -1114,6 +1188,7 @@
   }
 
   async function refreshQuotes() {
+    if (Date.now() < quoteRetryAfter) return;
     if (quoteRequest) return quoteRequest;
     quoteRequest = updateQuotes();
     try {
@@ -1151,10 +1226,14 @@
         ? tr(`MOEX: не обновлено выпусков ${failures} из ${aliases.length}${lastQuotes.some((quote) => !quote.error) ? "; показаны последние доступные данные" : "; сохранённых данных нет"}`, `MOEX: ${failures} of ${aliases.length} issues were not updated${lastQuotes.some((quote) => !quote.error) ? "; showing the latest available data" : "; no saved data available"}`)
         : tr("Данные обновлены", "Data updated"));
       if (!failures) {
+        quoteRetryAfter = 0;
         saveData("quotes", quotes);
         updatedAt.textContent = formatDateTime(Date.now());
+      } else {
+        quoteRetryAfter = Date.now() + 60 * 60 * 1000;
       }
     } catch (error) {
+      quoteRetryAfter = Date.now() + 60 * 60 * 1000;
       setStatus("bad", error.message || tr("Не удалось обновить данные", "Could not update data"));
     } finally {
       refreshButton.classList.remove("loading");
@@ -1216,14 +1295,18 @@
       : tr("Нет данных для выбранного периода", "No data for the selected period");
   }
 
-  function refreshAll() {
+  async function refreshAll() {
+    await loadSharedCache();
     refreshReport();
+    quoteRetryAfter = 0;
     refreshQuotes();
   }
 
   function restartTimer() {
     window.clearInterval(refreshTimer);
     refreshTimer = window.setInterval(refreshQuotes, Number(intervalSelect.value));
+    window.clearInterval(sharedCacheTimer);
+    sharedCacheTimer = window.setInterval(loadSharedCache, 60 * 60 * 1000);
   }
 
   function formatDateTime(value) {
@@ -1297,6 +1380,9 @@
     renderReport(lastReportItems, reportDateInput.value || todayIso());
   }, { passive: true });
 
-  restartTimer();
-  refreshAll();
+  loadSharedCache().finally(() => {
+    restartTimer();
+    refreshReport();
+    refreshQuotes();
+  });
 })();
