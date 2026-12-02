@@ -1,7 +1,8 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 
-const api = "https://iss.moex.com/iss";
+// MOEX documents ISS as an HTTP API; its HTTPS certificate chain is rejected by hosted runners.
+const api = "http://iss.moex.com/iss";
 const aliases = ["МКАОВокс01", "МКАОВокс02", "МКАОВокс03", "Воксис-01", "Воксис-02", "Воксис-03", "Воксис-04"];
 const secids = ["RU000A10DCE0", "RU000A10E9Z7", "RU000A10GFW8", "RU000A10AC67", "RU000A10B222", "RU000A10BW39", "RU000A10C8K3"];
 const floating = new Set(["RU000A10AC67"]);
@@ -47,7 +48,8 @@ async function request(url) {
       } catch (error) {
         if (attempt === 4 || /^HTTP 4\d\d:/.test(error.message)) throw error;
         const delay = 1000 * (2 ** (attempt - 1));
-        console.warn(`Request failed; retry ${attempt}/4 in ${Math.round(delay / 1000)}s: ${error.message}`);
+        const cause = error.cause?.message ? ` (${error.cause.message})` : "";
+        console.warn(`Request failed; retry ${attempt}/4 in ${Math.round(delay / 1000)}s: ${error.message}${cause}`);
         await new Promise((resolveWait) => setTimeout(resolveWait, delay));
       }
     }
