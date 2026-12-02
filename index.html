@@ -125,7 +125,7 @@
           <i data-lucide="refresh-cw" aria-hidden="true"></i>
         </button>
         <label class="interval">
-          <span data-en="Report date">Дата отчета</span>
+          <span data-en="Report Date">Дата отчета</span>
           <input id="reportDateInput" type="date">
         </label>
         <label class="interval">
@@ -174,13 +174,13 @@
     <section class="history-section" aria-label="Отчет по облигациям" data-en-aria="Bond report">
       <div class="section-head">
         <div>
-          <p class="eyebrow" data-en="Issue statistics">Статистика по выпускам</p>
-          <h2 data-en="Price and yield to maturity">Курс и доходность к погашению</h2>
+          <p class="eyebrow" data-en="Bond Statistics">Статистика по выпускам</p>
+          <h2 data-en="Price and Yield to Maturity">Курс и доходность к погашению</h2>
         </div>
         <span id="historyStatus" data-en="Loading history">Загружаю историю</span>
       </div>
       <div class="issuer-tabs" role="tablist" aria-label="Эмитент" data-en-aria="Issuer">
-        <button type="button" role="tab" data-issuer="all" aria-selected="true" data-en="All issues">Все выпуски</button>
+        <button type="button" role="tab" data-issuer="all" aria-selected="true" data-en="All Bonds">Все выпуски</button>
         <button type="button" role="tab" data-issuer="mkao" aria-selected="false" data-en="MKAO Voxys">МКАО Воксис</button>
         <button type="button" role="tab" data-issuer="ooo" aria-selected="false" data-en="Voxys LLC">ООО Воксис</button>
       </div>
@@ -192,16 +192,16 @@
       <div id="combinedYieldLegend" class="cashflow-legend"></div>
       <div class="combined-chart-scroll">
         <div class="combined-chart-stack">
-          <div class="combined-chart-panel"><h3 data-en="Yield to maturity, %">Доходность к погашению, %</h3><div id="combinedYieldChart"></div></div>
-          <div class="combined-chart-panel"><h3 data-en="Closing price, % of face value">Курс закрытия, % от номинала</h3><div id="combinedPriceChart"></div></div>
+          <div class="combined-chart-panel"><h3 data-en="Yield to Maturity, %">Доходность к погашению, %</h3><div id="combinedYieldChart"></div></div>
+          <div class="combined-chart-panel"><h3 data-en="Closing Price, % of Face Value">Курс закрытия, % от номинала</h3><div id="combinedPriceChart"></div></div>
           <div id="combinedVolumeChart"></div>
         </div>
       </div>
     </section>
-    <section class="table-section" aria-label="Детальные данные" data-en-aria="Issue details">
+    <section class="table-section" aria-label="Детальные данные" data-en-aria="Bond Details">
       <div class="section-head">
         <div>
-          <h2 data-en="Issue parameters">Параметры выпусков</h2>
+          <h2 data-en="Bond Parameters">Параметры выпусков</h2>
         </div>
       </div>
       <div class="table-wrap">
@@ -209,15 +209,15 @@
         <thead>
           <tr>
             <th data-en="Bond">Бумага</th>
-            <th data-en="Issue date">Дата эмиссии</th>
-            <th title="Заявленный объём выпуска по первоначальному номиналу" data-en="Issue size" data-en-title="Announced issue size at original face value">Сумма эмиссии</th>
+            <th data-en="Bond Issuance Date">Дата эмиссии</th>
+            <th title="Заявленный объём выпуска по первоначальному номиналу" data-en="Issuance Amount" data-en-title="Announced issuance amount at original face value">Сумма эмиссии</th>
             <th data-en="Outstanding">В обращении</th>
-            <th title="Для фиксированных выпусков — ставка при размещении; для флоатеров — расчётная ставка на дату отчёта" data-en="Coupon rate" data-en-title="For fixed-rate bonds, the placement coupon; for floaters, the calculated rate as of the report date">Ставка купона</th>
-            <th data-en="Coupon type">Тип купона</th>
-            <th data-en="Next coupon">Ближайший купон</th>
-            <th data-en="Coupon amount">Сумма купона</th>
-            <th data-en="Redemption / offer">Погашение / оферта</th>
-            <th data-en="Last trade yield">Доходность последней сделки</th>
+            <th title="Для фиксированных выпусков — ставка при размещении; для флоатеров — расчётная ставка на дату отчёта" data-en="Coupon Rate" data-en-title="For fixed-rate bonds, the placement coupon; for floaters, the calculated rate as of the report date">Ставка купона</th>
+            <th data-en="Coupon Type">Тип купона</th>
+            <th data-en="Next Coupon">Ближайший купон</th>
+            <th data-en="Coupon Amount">Сумма купона</th>
+            <th data-en="Redemption / Offer">Погашение / оферта</th>
+            <th data-en="Last Trade Yield">Доходность последней сделки</th>
           </tr>
         </thead>
         <tbody id="rows"></tbody>
@@ -227,7 +227,7 @@
             <td></td>
             <td></td>
             <td id="totalOutstanding">-</td>
-            <td id="totalCouponRate" title="Средневзвешенная ставка по объёму в обращении; для флоатера используется ключевая ставка на дату отчёта" data-en-title="Coupon rate weighted by outstanding volume; the current key rate is used for the floater">-</td>
+            <td id="totalCouponRate" title="Средневзвешенная ставка по объёму в обращении; для флоатера используется ключевая ставка на дату отчёта" data-en-title="Coupon Rate weighted by outstanding volume; the current key rate is used for the floater">-</td>
             <td></td>
             <td></td>
             <td id="totalCouponAmount">-</td>
@@ -243,8 +243,8 @@
     <section class="cashflow-section" aria-label="Календарь выплат" data-en-aria="Bond cash flows">
       <div class="section-head">
         <div>
-          <p class="eyebrow" data-en="Future payments">Будущие выплаты</p>
-          <h2 data-en="Payments by issue">Выплаты по выпускам</h2>
+          <p class="eyebrow" data-en="Future Payments">Будущие выплаты</p>
+          <h2 data-en="Payments by Bond">Выплаты по выпускам</h2>
         </div>
         <label class="cashflow-scale"><input id="cashflowLogToggle" type="checkbox"><span data-en="Log scale">Логарифмическая шкала</span></label>
         <label class="cashflow-scale"><input id="cashflowHideSnow" type="checkbox" autocomplete="off"><span data-en="Hide snow">Убрать снег</span></label>
@@ -258,7 +258,7 @@
       <div id="cashflowChart" class="cashflow-chart" aria-live="polite"></div>
       <p id="cashflowStatus" class="cashflow-status"></p>
       <div class="payment-calendar-head">
-        <div><h3 data-en="Payment calendar">Календарь платежей</h3></div>
+        <div><h3 data-en="Payment Calendar">Календарь платежей</h3></div>
         <span id="paymentCalendarRange" class="payment-calendar-range"></span>
       </div>
       <div id="paymentCalendar" class="payment-calendar" aria-live="polite"></div>
@@ -270,10 +270,10 @@
     </footer>
   </main>
 
-  <script src="./moex-voksis-i18n.js?v=20261201-rur" defer></script>
+  <script src="./moex-voksis-i18n.js?v=20261202-en-bonds" defer></script>
   <script src="./assets/lucide.min.js" defer></script>
-  <script src="./moex-voksis-cashflow.js?v=20261201-rur" defer></script>
-  <script src="./moex-voksis-yields.js?v=20261201-rur" defer></script>
-  <script src="./moex-voksis-bond-monitor.js?v=20261202-sort-status" defer></script>
+  <script src="./moex-voksis-cashflow.js?v=20261202-en-bonds" defer></script>
+  <script src="./moex-voksis-yields.js?v=20261202-en-bonds" defer></script>
+  <script src="./moex-voksis-bond-monitor.js?v=20261202-en-bonds" defer></script>
 </body>
 </html>

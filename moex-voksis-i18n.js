@@ -50,5 +50,8 @@
     });
   }
 
-  window.VoxysI18n = { language, t, locale: language === "en" ? "en-GB" : "ru-RU", restoredState };
+  const bondLabel = (alias) => language === "en"
+    ? alias.replace(/^МКАОВокс/, "MKAOVoks").replace(/^Воксис-/, "Voxys-")
+    : alias;
+  window.VoxysI18n = { language, t, bondLabel, locale: language === "en" ? "en-GB" : "ru-RU", restoredState };
 })();

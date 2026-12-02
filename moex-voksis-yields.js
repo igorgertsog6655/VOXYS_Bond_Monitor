@@ -1,5 +1,6 @@
 (function (root) {
   const tr = (ru, en) => root.VoxysI18n?.t(ru, en) ?? ru;
+  const bondLabel = (alias) => window.VoxysI18n?.bondLabel(alias) ?? alias;
   const locale = () => root.VoxysI18n?.locale || "ru-RU";
   const number = (value, digits = 1) => new Intl.NumberFormat(locale(), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
   const formatDate = (iso) => new Intl.DateTimeFormat(locale(), { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
@@ -43,7 +44,7 @@
       ...(comparison.current ? [comparison.current.value] : []),
       ...(comparison.weekAgo ? [comparison.weekAgo.value] : [])
     ];
-    if (!values.length) return `<p class="cashflow-empty">${tr("Нет данных для выбранных выпусков.", "No data for the selected issues.")}</p>`;
+    if (!values.length) return `<p class="cashflow-empty">${tr("Нет данных для выбранных выпусков.", "No data for the selected bonds.")}</p>`;
     const step = price ? 1 : 2;
     const min = Math.floor(Math.min(...values, ...(price ? [100] : [])) / step) * step;
     const max = Math.max(min + step, Math.ceil(Math.max(...values, ...(price ? [100] : [])) / step) * step);
@@ -69,7 +70,7 @@
     const lines = series.map((item) => {
       const color = colors[item.alias] || "#777";
       const path = item.points.map((p, i) => `${i ? "L" : "M"}${x(p.date)} ${y(p[field])}`).join(" ");
-      const points = item.points.map((p) => `<circle cx="${x(p.date)}" cy="${y(p[field])}" r="6" fill="transparent" stroke="transparent"><title>${item.alias} · ${formatDate(p.date)} · ${number(p[field], 2)}${price ? "" : "%"}</title></circle>`).join("");
+      const points = item.points.map((p) => `<circle cx="${x(p.date)}" cy="${y(p[field])}" r="6" fill="transparent" stroke="transparent"><title>${bondLabel(item.alias)} · ${formatDate(p.date)} · ${number(p[field], 2)}${price ? "" : "%"}</title></circle>`).join("");
       return `<g style="--line-color:${color}"><path class="issue-series-line" d="${path}" fill="none" stroke="${color}" stroke-width="4" vector-effect="non-scaling-stroke"/>${points}</g>`;
     }).join("");
     const endpoints = series.map((item) => {
@@ -126,7 +127,7 @@
       addLabel(highest, "max");
       if (lowest.item.alias !== highest.item.alias) addLabel(lowest, "min");
     }
-    return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${price ? tr("Курсы", "Prices") : tr("Доходности", "Yields")} ${tr("всех выбранных выпусков", "for all selected issues")}" class="combined-yields-svg">${ticks.join("")}${lines}${overlays.join("")}${labels.join("")}</svg>`;
+    return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${price ? tr("Курсы", "Prices") : tr("Доходности", "Yields")} ${tr("всех выбранных выпусков", "for all selected bonds")}" class="combined-yields-svg">${ticks.join("")}${lines}${overlays.join("")}${labels.join("")}</svg>`;
   }
   function renderChart(items, from, to) { return renderLineChart(items, from, to); }
   function renderPrice(items, from, to) { return renderLineChart(items, from, to, true); }
@@ -146,8 +147,8 @@
 
   function renderVolume(items, from, to) {
     const days = dailyVolumes(items, from, to);
-    const heading = `<h3 class="combined-chart-title">${tr("Суммарный объём торгов за день, млн ₽", "Total daily trading volume, m RUR")}</h3><p class="volume-heading"><span style="color:#5d8979">■</span> ${tr("Вторичные торги", "Secondary market")} &nbsp; <span style="color:#d1a029">■</span> ${tr("Первичное размещение", "Primary placement")}</p>`;
-    if (!days.length) return heading + `<p class="cashflow-empty">${tr("Нет данных об объёмах выбранных выпусков.", "No volume data for the selected issues.")}</p>`;
+    const heading = `<h3 class="combined-chart-title">${tr("Суммарный объём торгов за день, млн ₽", "Total Daily Trading Volume, m RUR")}</h3><p class="volume-heading"><span style="color:#5d8979">■</span> ${tr("Вторичные торги", "Secondary market")} &nbsp; <span style="color:#d1a029">■</span> ${tr("Первичное размещение", "Primary placement")}</p>`;
+    if (!days.length) return heading + `<p class="cashflow-empty">${tr("Нет данных об объёмах выбранных выпусков.", "No volume data for the selected bonds.")}</p>`;
     const start = Date.parse(from + "T00:00:00Z"), end = Date.parse(to + "T00:00:00Z");
     const span = Math.max(1, end - start);
     const width = 1000, height = 106, left = 56, right = 92, top = 9, bottom = 30;
@@ -162,7 +163,7 @@
     const fmt = new Intl.NumberFormat(locale(), { maximumFractionDigits: 0 });
     let grid = "";
     for (let amount = 0; amount <= axisMax; amount += step) {
-      grid += `<line class="combined-grid-line" x1="${left}" x2="${width-right}" y1="${y(amount)}" y2="${y(amount)}" stroke="#e3e8df" stroke-opacity="0.45" stroke-dasharray="3 4" stroke-width="0.5"/><text x="${left-8}" y="${y(amount)+4}" text-anchor="end">${fmt.format(amount/1000000)}</text>`;
+      grid += `<line class="combined-grid-line" x1="${left}" x2="${width-right}" y1="${y(amount)}" y2="${y(amount)}" stroke="#e3e8df" stroke-opacity="0.45" stroke-dasharray="3 4" stroke-width="0.5"/><text x="${left-8}" y="${y(amount)+4}" text-anchor="end">${number(amount / 1000000)}</text>`;
     }
     const cursor = new Date(start);
     cursor.setUTCDate(1);
@@ -187,8 +188,8 @@
       return `<g><rect x="${barLeft}" y="${y(amount)}" width="${barW}" height="${Math.max(0,totalHeight-primaryHeight)}" fill="#5d8979"/><rect x="${barLeft}" y="${y(primary)}" width="${barW}" height="${primaryHeight}" fill="#d1a029"/><title>${dateLabel} · ${tr("Всего", "Total")}: ${fmt.format(amount)} ${tr("₽", "RUR")} · ${tr("первичное размещение", "primary placement")}: ${fmt.format(primary)} ${tr("₽", "RUR")}</title></g>`;
     }).join("");
     const missing = items.some((item) => !(item.points || []).some((p) => p.date >= from && p.date <= to && Number.isFinite(p.turnoverRub)));
-    return heading + `<svg class="combined-yields-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${tr("Суммарный дневной объём торгов выбранных выпусков", "Total daily trading volume for selected issues")}">${grid}${bars}</svg>`
-      + (missing ? `<p class="volume-heading">${tr("Сумма по доступным данным: для части выбранных выпусков объёмы отсутствуют.", "Partial total: volume data is missing for some selected issues.")}</p>` : "");
+    return heading + `<svg class="combined-yields-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${tr("Суммарный дневной объём торгов выбранных выпусков", "Total daily trading volume for selected bonds")}">${grid}${bars}</svg>`
+      + (missing ? `<p class="volume-heading">${tr("Сумма по доступным данным: для части выбранных выпусков объёмы отсутствуют.", "Partial total: volume data is missing for some selected bonds.")}</p>` : "");
   }
   if (typeof module !== "undefined" && module.exports) module.exports = { colors, renderChart, renderPrice, dailyVolumes, renderVolume, weeklyComparison };
   if (typeof document === "undefined") return;
@@ -199,7 +200,7 @@
   if (!legend || !chart || !priceChart || !volumeChart) return;
   function render() {
     if (!state) return;
-    legend.innerHTML = state.items.map((item) => `<label class="cashflow-legend-item"><input type="checkbox" data-yield-issue="${item.alias}" ${hidden.has(item.alias) ? "" : "checked"}><span class="cashflow-swatch" style="--issue-color:${colors[item.alias]}"></span>${item.alias}</label>`).join("");
+    legend.innerHTML = state.items.map((item) => `<label class="cashflow-legend-item"><input type="checkbox" data-yield-issue="${item.alias}" ${hidden.has(item.alias) ? "" : "checked"}><span class="cashflow-swatch" style="--issue-color:${colors[item.alias]}"></span>${bondLabel(item.alias)}</label>`).join("");
     const selected = state.items.filter((item) => !hidden.has(item.alias));
     chart.innerHTML = renderChart(selected, state.from, state.to);
     priceChart.innerHTML = renderPrice(selected, state.from, state.to);

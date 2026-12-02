@@ -1,5 +1,6 @@
 (function () {
   const tr = (ru, en) => window.VoxysI18n?.t(ru, en) ?? ru;
+  const bondLabel = (alias) => window.VoxysI18n?.bondLabel(alias) ?? alias;
   const locale = () => window.VoxysI18n?.locale || "ru-RU";
   const aliases = ["МКАОВокс01", "МКАОВокс02", "МКАОВокс03", "Воксис-01", "Воксис-02", "Воксис-03", "Воксис-04"];
   const knownSecids = new Map([
@@ -260,7 +261,7 @@
     if (value === null || value === undefined || value === "") return "-";
     const number = Number(value);
     if (!Number.isFinite(number)) return "-";
-    return `${formatNumber(number / 1000000, 2)} ${tr("млн ₽", "m RUR")}`;
+    return `${formatNumber(number / 1000000, 1)} ${tr("млн ₽", "m RUR")}`;
   }
 
   function formatDate(value) {
@@ -771,7 +772,7 @@
       ctx.setLineDash([]);
       ctx.globalAlpha = 1;
       ctx.fillStyle = "#6d786f";
-      ctx.fillText(formatNumber(max * i / 2 / 1000000), left, y - 3);
+      ctx.fillText(formatNumber(max * i / 2 / 1000000, 1), left, y - 3);
     }
     const barWidth = Math.max(1, Math.min(12, plotW * 86400000 / span * 0.75));
     ctx.save();
@@ -1050,7 +1051,7 @@
       const row = document.createElement("tr");
       const terms = issueTerms.get(quote.secid);
       row.innerHTML = `
-        <td>${quote.alias}</td>
+        <td>${bondLabel(quote.alias)}</td>
         <td>${formatDateLong(terms?.issueDate || quote.issueDate)}</td>
         <td>${formatMillionsRub(terms?.emissionAmount ?? quote.emissionAmount)}</td>
         <td>${formatMillionsRub(outstandingAmount)}${placedShare}</td>
@@ -1071,7 +1072,7 @@
     totalCouponAmount.textContent = hasKnownCoupons ? formatRub(couponSum) : "-";
     issueTotalNote.hidden = !visibleQuotes.length || (currentReport && !missingQuotes.size);
     issueTotalNote.textContent = currentReport
-      ? tr(`Неполные данные: ${[...missingQuotes].join(", ")}. Каждый итог рассчитан по доступным значениям MOEX.`, `Incomplete data: ${[...missingQuotes].join(", ")}. Totals use the available MOEX values.`)
+      ? tr(`Неполные данные: ${[...missingQuotes].join(", ")}. Каждый итог рассчитан по доступным значениям MOEX.`, `Incomplete data: ${[...missingQuotes].map(bondLabel).join(", ")}. Totals use the available MOEX values.`)
       : tr("Объём в обращении и средневзвешенная ставка доступны только на текущую дату; сумма купонов — по доступным данным MOEX.", "Outstanding volume and weighted coupon rate are available only for today; coupon totals use available MOEX data.");
     updateCombinedYields(lastReportItems, reportDateIso);
     window.VoxysCashflow?.update(quotes, reportDateIso, getKeyRateOn(reportDateIso), (redemptions) => {
@@ -1114,6 +1115,10 @@
 
     for (const item of sorted) {
       const points = item.points || [];
+      const placementFaceValue = item.initialFaceValue ?? item.faceValue;
+      const placedAmount = reportDateIso === todayIso() && item.placedSize != null && placementFaceValue > 0
+        ? formatMillionsRub(item.placedSize * placementFaceValue) : "-";
+      const placedPercent = reportDateIso === todayIso() ? formatPercent(item.placedPercent, 1) : "-";
       const metrics = getMetricPair(points, reportDateIso);
       const priceChange = percentChange(metrics.yesterday?.close, metrics.weekAgo?.close);
       const yieldChange = percentChange(metrics.yesterday?.ytm, metrics.weekAgo?.ytm);
@@ -1128,7 +1133,7 @@
             <div class="issue-identity">
               <span class="issue-badge" aria-hidden="true"><i data-lucide="${item.alias.startsWith("МКАОВокс") ? "landmark" : "building-2"}"></i></span>
               <div>
-                <h3 class="card-title">${item.alias}</h3>
+                <h3 class="card-title">${bondLabel(item.alias)}</h3>
                 <div class="chart-legend">
                   ${chartOptions.showPrice ? `<span class="legend-item"><span class="legend-swatch"></span>${tr("Курс закрытия", "Closing price")}</span>` : ""}
                   ${chartOptions.showYield ? `<span class="legend-item"><span class="legend-swatch yield"></span>${tr("Доходность к погашению", "Yield to maturity")}</span>` : ""}
@@ -1137,9 +1142,9 @@
             </div>
             <span class="secid">${item.secid || "-"}</span>
           </div>
-          <canvas aria-label="${tr("График курса и доходности", "Price and yield chart")} ${item.alias}"></canvas>
-          <div class="volume-heading">${tr("Объём торгов за день, млн ₽", "Daily trading volume, m RUR")}</div>
-          <canvas class="volume-chart" aria-label="${tr("Дневной объём торгов", "Daily trading volume")} ${item.alias}"></canvas>
+          <canvas aria-label="${tr("График курса и доходности", "Price and yield chart")} ${bondLabel(item.alias)}"></canvas>
+          <div class="volume-heading">${tr("Объём торгов за день, млн ₽", "Daily Trading Volume, m RUR")}</div>
+          <canvas class="volume-chart" aria-label="${tr("Дневной объём торгов", "Daily trading volume")} ${bondLabel(item.alias)}"></canvas>
         </div>
         <aside class="metrics-panel">
           <h4 class="metrics-title">${tr("Метрики", "Metrics")}</h4>
@@ -1159,12 +1164,12 @@
               <strong>${formatDateLong(item.nextCouponDate)} · ${formatRub(getCouponTotal(item, reportDateIso))}</strong>
             </div>
             <div class="metric-card wide">
-              <span class="metric-label"><i data-lucide="wallet" aria-hidden="true"></i>${tr("Сумма выпуска", "Issue size")}</span>
+              <span class="metric-label"><i data-lucide="wallet" aria-hidden="true"></i>${tr("Сумма выпуска", "Bond Issue Size")}</span>
               <strong>${formatMillionsRub(item.issueAmount)}</strong>
             </div>
             <div class="metric-card wide">
               <span class="metric-label"><i data-lucide="pie-chart" aria-hidden="true"></i>${tr("Размещено на дату отчета", "Placed by report date")}</span>
-              <strong>${reportDateIso === todayIso() ? formatPercent(item.placedPercent, 1) : "-"}</strong>
+              <strong>${placedAmount}${placedPercent !== "-" ? ` <span class="metric-previous">(${placedPercent})</span>` : ""}</strong>
             </div>
             <div class="metric-card wide">
               <span class="metric-label"><i data-lucide="calendar-check" aria-hidden="true"></i>${tr("Дата погашения", "Redemption date")}</span>
@@ -1225,7 +1230,9 @@
 
       const failures = results.filter((result) => result.status === "rejected").length;
       setStatus(failures ? "bad" : "ok", failures
-        ? tr(`MOEX: не обновлено выпусков ${failures} из ${aliases.length}${lastQuotes.some((quote) => !quote.error) ? "; показаны последние доступные данные" : "; сохранённых данных нет"}${updatedAt.textContent ? `; данные по состоянию на ${updatedAt.textContent}` : ""}`, `MOEX: ${failures} of ${aliases.length} issues were not updated${lastQuotes.some((quote) => !quote.error) ? "; showing the latest available data" : "; no saved data available"}${updatedAt.textContent ? `; data as of ${updatedAt.textContent}` : ""}`)
+        ? (lastQuotes.some((quote) => !quote.error)
+          ? tr(`Показаны последние доступные данные${updatedAt.textContent ? ` по состоянию на ${updatedAt.textContent}` : ""}`, `Showing the latest available data${updatedAt.textContent ? ` as of ${updatedAt.textContent}` : ""}`)
+          : tr("Сохранённых данных нет", "No saved data available"))
         : tr("Данные обновлены", "Data updated"));
       if (!failures) {
         quoteRetryAfter = 0;
@@ -1291,7 +1298,7 @@
     }
     const visibleCount = items.filter((item) => item?.points?.length).length;
     historyStatus.textContent = failures
-      ? tr(`MOEX: не обновлено выпусков ${failures} из ${aliases.length}${usedSaved ? "; показаны сохранённые данные" : ""}`, `MOEX: ${failures} of ${aliases.length} issues were not updated${usedSaved ? "; showing saved data" : ""}`)
+      ? tr(`MOEX: не обновлено выпусков ${failures} из ${aliases.length}${usedSaved ? "; показаны сохранённые данные" : ""}`, `MOEX: ${failures} of ${aliases.length} bonds were not updated${usedSaved ? "; showing saved data" : ""}`)
       : visibleCount
       ? tr(`Отчет на ${formatDateLong(reportDateIso)} · период: ${historyPeriodSelect.selectedOptions[0].textContent}`, `Report date ${formatDateLong(reportDateIso)} · period: ${historyPeriodSelect.selectedOptions[0].textContent}`)
       : tr("Нет данных для выбранного периода", "No data for the selected period");

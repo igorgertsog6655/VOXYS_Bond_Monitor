@@ -1,5 +1,6 @@
 (function (root) {
   const tr = (ru, en) => root.VoxysI18n?.t(ru, en) ?? ru;
+  const bondLabel = (alias) => window.VoxysI18n?.bondLabel(alias) ?? alias;
   const locale = () => root.VoxysI18n?.locale || "ru-RU";
   const issues = [
     ["МКАОВокс01", "#276b51"], ["МКАОВокс02", "#d1a029"],
@@ -14,7 +15,7 @@
   ];
   const offerId = (offer) => `${offer.alias}:${offer.date}`;
   const million = 1000000;
-  const money = new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 });
+  const money = new Intl.NumberFormat(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const whole = new Intl.NumberFormat(locale(), { maximumFractionDigits: 0 });
 
   function rows(block) {
@@ -189,7 +190,7 @@
         const entries = day.payments.map((item) => {
           const color = issues.find(([alias]) => alias === item.alias)?.[1] || "#777";
           const amount = item.amount >= 1 ? `${money.format(item.amount)} ${tr("млн ₽", "m RUR")}` : `${whole.format(item.amount * 1000)} ${tr("тыс. ₽", "k RUR")}`;
-          return `<div class="payment-calendar-entry" style="--issue-color:${color}" title="${item.alias} · ${typeNames[item.type]} · ${whole.format(item.amount * million)} ${tr("₽", "RUR")}"><span class="payment-calendar-amount">${amount}</span><span class="payment-calendar-detail">${typeNames[item.type]} · ${item.alias}</span></div>`;
+          return `<div class="payment-calendar-entry" style="--issue-color:${color}" title="${bondLabel(item.alias)} · ${typeNames[item.type]} · ${whole.format(item.amount * million)} ${tr("₽", "RUR")}"><span class="payment-calendar-amount">${amount}</span><span class="payment-calendar-detail">${typeNames[item.type]} · ${bondLabel(item.alias)}</span></div>`;
         }).join("");
         return `<div class="payment-calendar-day${day.inRange ? "" : " is-outside"}${entries ? " has-payment" : ""}${day.dayOff ? " is-day-off" : ""}" aria-label="${day.date}${day.dayOff ? tr(" · Выходной или праздничный день", " · Weekend or public holiday") : ""}"><span class="payment-calendar-date">${day.day}</span>${entries}</div>`;
       }).join("");
@@ -218,7 +219,7 @@
     const ticks = logarithmic
       ? [0, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000].filter((value) => value <= ceiling)
       : Array.from({ length: Math.round(ceiling / step) + 1 }, (_, i) => i * step);
-    const grid = ticks.map((value) => `<g class="cashflow-grid"><line x1="${left}" x2="${width - right}" y1="${y(value)}" y2="${y(value)}"/><text x="${left - 9}" y="${y(value) + 4}" text-anchor="end">${whole.format(value)}</text></g>`).join("");
+    const grid = ticks.map((value) => `<g class="cashflow-grid"><line x1="${left}" x2="${width - right}" y1="${y(value)}" y2="${y(value)}"/><text x="${left - 9}" y="${y(value) + 4}" text-anchor="end">${money.format(value)}</text></g>`).join("");
     const yearDividers = months.map((month, index) => {
       if (!index || month.key.slice(0, 4) === months[index - 1].key.slice(0, 4)) return "";
       const x = left + 1 + index * 48;
@@ -234,11 +235,11 @@
         const barHeight = Math.max(0, y(from) - y(cumulative));
         if (!barHeight) return "";
         const color = issues.find(([alias]) => alias === item.alias)?.[1] || "#777";
-        const label = `${item.alias} · ${item.kind === "coupon" ? tr("купон", "coupon") : tr("номинал", "principal")} · ${item.date} · ${money.format(item.amount)} ${tr("млн ₽", "m RUR")}`;
+        const label = `${bondLabel(item.alias)} · ${item.kind === "coupon" ? tr("купон", "coupon") : tr("номинал", "principal")} · ${item.date} · ${money.format(item.amount)} ${tr("млн ₽", "m RUR")}`;
         return `<g><rect x="${center - barWidth / 2}" y="${y(cumulative)}" width="${barWidth}" height="${barHeight}" fill="${color}"/><rect x="${center - barWidth / 2}" y="${y(cumulative)}" width="${barWidth}" height="${barHeight}" fill="${item.kind === "coupon" ? "url(#couponHatch)" : "transparent"}"/><title>${label}</title></g>`;
       }).join("");
       const snow = cumulative > 0 ? `<g class="cashflow-snow-cap" aria-hidden="true" pointer-events="none" transform="translate(${center} ${y(cumulative)})"><path d="M-16 0 Q-18-4-12-6 Q-7-10-2-7 Q3-10 8-6 Q16-7 17-1 Q18 3 13 2 Q9 0 5 2 Q1 4-3 1 Q-8 4-11 1 Q-16 4-16 0Z" fill="#f8fcff" stroke="#c9dfed" stroke-width="0.8"/><path d="M-13-3 Q-7-7-2-4 Q3-7 8-3 Q12-4 14-2" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round"/></g>` : "";
-      const label = cumulative > 0 ? `<text class="cashflow-total" x="${center}" y="${Math.max(19, y(cumulative) - 15)}" text-anchor="middle">${whole.format(cumulative)}</text>` : "";
+      const label = cumulative > 0 ? `<text class="cashflow-total" x="${center}" y="${Math.max(19, y(cumulative) - 15)}" text-anchor="middle">${money.format(cumulative)}</text>` : "";
       const monthLabel = `<text class="cashflow-month" x="${center}" y="${height - 9}" text-anchor="middle">${month.key.slice(5)}/${month.key.slice(2, 4)}</text>`;
       return `${parts}${hideSnow ? "" : snow}${label}${monthLabel}`;
     }).join("");
@@ -290,9 +291,9 @@
       const quote = quotes.find((item) => item.alias === offer.alias);
       return quote?.placedSize && offer.date > date && offer.date < quote.maturityDate;
     });
-    offerControls.innerHTML = activeOffers.map((offer) => `<label class="cashflow-offer"><input type="checkbox" data-offer="${offerId(offer)}" ${choices[offerId(offer)] ? "checked" : ""}><span>${offer.alias} · ${displayDate(offer.date)}</span><a href="${offer.source}" target="_blank" rel="noopener noreferrer" title="${tr("Условия оферты", "Offer terms")}" aria-label="${tr("Условия оферты", "Offer terms")} ${offer.alias}"><i data-lucide="external-link" aria-hidden="true"></i></a></label>`).join("");
+    offerControls.innerHTML = activeOffers.map((offer) => `<label class="cashflow-offer"><input type="checkbox" data-offer="${offerId(offer)}" ${choices[offerId(offer)] ? "checked" : ""}><span>${bondLabel(offer.alias)} · ${displayDate(offer.date)}</span><a href="${offer.source}" target="_blank" rel="noopener noreferrer" title="${tr("Условия оферты", "Offer terms")}" aria-label="${tr("Условия оферты", "Offer terms")} ${bondLabel(offer.alias)}"><i data-lucide="external-link" aria-hidden="true"></i></a></label>`).join("");
     legend.innerHTML = issues.filter(([alias]) => quotes.some((item) => item.alias === alias && item.placedSize))
-      .map(([alias, color]) => `<label class="cashflow-legend-item"><input type="checkbox" data-issue="${alias}" ${hiddenIssues.has(alias) ? "" : "checked"} style="accent-color:${color}"><span class="cashflow-swatch" style="--issue-color:${color}"></span>${alias}</label>`).join("");
+      .map(([alias, color]) => `<label class="cashflow-legend-item"><input type="checkbox" data-issue="${alias}" ${hiddenIssues.has(alias) ? "" : "checked"} style="accent-color:${color}"><span class="cashflow-swatch" style="--issue-color:${color}"></span>${bondLabel(alias)}</label>`).join("");
     const series = buildPaymentSeries(quotes, schedules, choices, date, keyRate);
     if (context.onRedemptions) {
       const redemptions = {};
@@ -317,7 +318,7 @@
     const allHidden = issues.filter(([alias]) => quotes.some((item) => item.alias === alias && item.placedSize))
       .every(([alias]) => hiddenIssues.has(alias));
     chart.innerHTML = hasPayments ? renderSvg(chartSeries, logToggle.checked, snowToggle?.checked || false)
-      : `<p class="cashflow-empty">${allHidden ? tr("Не выбраны выпуски.", "No issues selected.") : tr("Нет подтверждённого календаря выплат для выбранных выпусков.", "No confirmed payment schedule for the selected issues.")}</p>`;
+      : `<p class="cashflow-empty">${allHidden ? tr("Не выбраны выпуски.", "No bonds selected.") : tr("Нет подтверждённого календаря выплат для выбранных выпусков.", "No confirmed payment schedule for the selected bonds.")}</p>`;
     const calendarData = buildCalendarMonths(series, date);
     calendar.innerHTML = renderCalendar(calendarData);
     calendarRange.textContent = `${displayDate(date)} — ${displayDate(calendarData.endDate)}`;
