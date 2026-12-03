@@ -37,7 +37,7 @@
     toggle.checked = language === "en";
     toggle.addEventListener("change", () => {
       const controls = {};
-      for (const id of ["reportDateInput", "historyPeriodSelect", "intervalSelect", "historyPriceToggle", "historyYieldToggle", "cashflowLogToggle"]) {
+      for (const id of ["reportDateInput", "historyPeriodSelect", "intervalSelect", "historyPriceToggle", "historyYieldToggle", "historyHlocToggle", "cashflowLogToggle"]) {
         const element = document.getElementById(id);
         if (element) controls[id] = element.type === "checkbox" ? element.checked : element.value;
       }

@@ -41,6 +41,7 @@
   const intervalSelect = document.querySelector("#intervalSelect");
   const historyPeriodSelect = document.querySelector("#historyPeriodSelect");
   const historyPriceToggle = document.querySelector("#historyPriceToggle");
+  const historyHlocToggle = document.querySelector("#historyHlocToggle");
   const historyYieldToggle = document.querySelector("#historyYieldToggle");
   const reportDateInput = document.querySelector("#reportDateInput");
   const statusText = document.querySelector("#statusText");
@@ -519,6 +520,11 @@
       bid,
       ask,
       yieldValue,
+      intradayHloc: Number(market.NUMTRADES) > 0 ? {
+        date: String(market.SYSTIME || "").slice(0, 10),
+        open: Number(market.OPEN ?? NaN), high: Number(market.HIGH ?? NaN),
+        low: Number(market.LOW ?? NaN), active: market.TRADINGSTATUS !== "N"
+      } : null,
       initialCouponRate: floatingCoupons.has(security.secid) ? null : pick(info, ["COUPONPERCENT"]),
       couponType: floatingCoupons.has(security.secid) ? tr("Флоатер", "Floater") : tr("Фикс", "Fixed"),
       trades,
@@ -574,6 +580,8 @@
       const turnoverRub = pick(item, ["VALUE"]) == null ? null : Number(item.VALUE);
       return ({
         date: pick(item, ["TRADEDATE"]),
+        open: Number(item.OPEN ?? NaN), high: Number(item.HIGH ?? NaN),
+        low: Number(item.LOW ?? NaN), hlocClose: Number(item.CLOSE ?? NaN),
         close: Number(pick(item, ["CLOSE", "LEGALCLOSEPRICE", "WAPRICE", "MARKETPRICE2", "PRICE"]) ?? NaN),
         ytm: Number(pick(item, ["YIELDCLOSE", "YIELDATWAP", "YIELD", "YIELDTOMATURITY", "EFFECTIVEYIELD"]) ?? NaN),
         turnoverRub,
@@ -678,12 +686,31 @@
       .sort((a, b) => a - b)[0] || null;
   }
 
+  function hasHloc(point) {
+    return [point.high, point.low, point.open].every((value) => Number.isFinite(value) && value > 0)
+      && point.high >= point.open && point.low <= point.open;
+  }
+
+  function hasHlocClose(point) {
+    return Number.isFinite(point.hlocClose) && point.hlocClose >= point.low && point.hlocClose <= point.high;
+  }
+
+  function reportChartPoints(item, reportDateIso) {
+    const points = item.points || [];
+    const live = lastQuotes.find((quote) => quote.secid === item.secid)?.intradayHloc;
+    if (!live || live.date !== reportDateIso || reportDateIso !== todayIso() || !hasHloc(live)) return points;
+    const official = points.find((point) => point.date === live.date && hasHloc(point) && hasHlocClose(point));
+    if (!live.active && official) return points;
+    return [...points.map((point) => point.date === live.date ? { ...point, open: null } : point), live];
+  }
+
   function getChartOptions() {
-    if (!historyPriceToggle.checked && !historyYieldToggle.checked) {
+    if (!historyPriceToggle.checked && !historyYieldToggle.checked && !historyHlocToggle.checked) {
       historyPriceToggle.checked = true;
     }
     return {
       showPrice: historyPriceToggle.checked,
+      showHloc: historyHlocToggle.checked,
       showYield: historyYieldToggle.checked
     };
   }
@@ -698,6 +725,11 @@
     const dateFrom = addDays(dateTo, -days);
 
     const closes = options.showPrice ? items.flatMap((item) => item.points || []).map((point) => point.close).filter(Number.isFinite) : [];
+    if (options.showHloc) {
+      for (const point of items.flatMap((item) => item.points || [])) {
+        if (hasHloc(point)) closes.push(point.low, point.high);
+      }
+    }
     const yields = options.showYield ? items.flatMap((item) => item.points || []).map((point) => point.ytm).filter(Number.isFinite) : [];
 
     const rawPriceMin = closes.length ? Math.min(...closes, 100) : 99;
@@ -715,7 +747,7 @@
     const normalizedYieldMax = yieldMin === yieldMax ? yieldMax + 1 : yieldMax;
 
     const priceTicks = [];
-    if (options.showPrice) {
+    if (options.showPrice || options.showHloc) {
       for (let value = priceMax; value >= priceMin; value -= 1) priceTicks.push(value);
     }
 
@@ -748,7 +780,7 @@
     canvas.height = height * ratio;
     const ctx = canvas.getContext("2d");
     ctx.scale(ratio, ratio);
-    const left = scale.showPrice ? 56 : 18;
+    const left = (scale.showPrice || scale.showHloc) ? 56 : 18;
     const right = scale.showYield ? 54 : 18;
     const plotW = Math.max(1, width - left - right);
     const plotH = height - 40;
@@ -818,7 +850,7 @@
     const ratio = window.devicePixelRatio || 1;
     const width = Math.max(canvas.clientWidth, 1);
     const height = Math.max(canvas.clientHeight, 1);
-    const pad = { left: scale.showPrice ? 56 : 18, right: scale.showYield ? 54 : 18, top: 16, bottom: 34 };
+    const pad = { left: (scale.showPrice || scale.showHloc) ? 56 : 18, right: scale.showYield ? 54 : 18, top: 16, bottom: 34 };
     canvas.width = width * ratio;
     canvas.height = height * ratio;
     canvas.dataset.axisFont = axisFont;
@@ -854,7 +886,7 @@
     ctx.font = axisFont;
     ctx.textBaseline = "middle";
     ctx.textAlign = "right";
-    if (scale.showPrice) {
+    if (scale.showPrice || scale.showHloc) {
       for (const value of scale.priceTicks) {
         const y = yForPrice(value);
         const isPar = value === 100;
@@ -873,7 +905,7 @@
       }
     }
 
-    if (!scale.showPrice && scale.showYield) {
+    if (!scale.showPrice && !scale.showHloc && scale.showYield) {
       for (const [index, value] of scale.yieldTicks.entries()) {
         if (index % yieldTickInterval !== 0) continue;
         const y = yForYield(value);
@@ -941,6 +973,29 @@
       };
     }
 
+    const hlocPoints = scale.showHloc ? points.filter(hasHloc) : [];
+    const tickHalf = Math.max(1, Math.min(4, plotW * 86400000 / dateSpan / 3));
+    for (const point of hlocPoints) {
+      const x = xForDate(point.date);
+      const open = yForPrice(point.open);
+      const closed = hasHlocClose(point);
+      ctx.strokeStyle = !closed ? "#548ba3" : point.hlocClose >= point.open ? "#3a9d72" : "#c85c62";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(x, yForPrice(point.high)); ctx.lineTo(x, yForPrice(point.low));
+      ctx.moveTo(x - tickHalf, open); ctx.lineTo(x, open);
+      if (closed) {
+        const close = yForPrice(point.hlocClose);
+        ctx.moveTo(x, close); ctx.lineTo(x + tickHalf, close);
+      }
+      ctx.stroke();
+    }
+    if (scale.showHloc && !hlocPoints.length) {
+      ctx.fillStyle = axisColor;
+      ctx.textAlign = "left";
+      ctx.fillText(tr("Нет данных HLOC", "No HLOC data"), pad.left + 8, pad.top + 13);
+    }
+
     const lastPrice = scale.showPrice ? drawLine(points, (point) => point.close, yForPrice, "#2d7750", 2.5) : null;
     const lastYield = scale.showYield ? drawLine(points, (point) => point.ytm, yForYield, "#ad6950", 2) : null;
 
@@ -988,6 +1043,12 @@
       let nearest = null;
       for (const point of points) {
         const candidates = [
+          scale.showHloc && hasHloc(point) ? {
+            value: [["H", point.high], ["L", point.low], ["O", point.open], ["C", point.hlocClose]]
+              .filter(([label]) => label !== "C" || hasHlocClose(point))
+              .map(([label, price]) => `${label} ${formatNumber(price)}`).join(" · "),
+            name: "HLOC", y: Math.min(yForPrice(point.low), Math.max(yForPrice(point.high), my)), color: "#375268"
+          } : null,
           scale.showPrice && Number.isFinite(point.close) ? { value: formatNumber(point.close), name: tr("Курс", "Price"), y: yForPrice(point.close), color: "#2d7750" } : null,
           scale.showYield && Number.isFinite(point.ytm) ? { value: formatPercent(point.ytm), name: tr("Доходность", "Yield"), y: yForYield(point.ytm), color: "#ad6950" } : null
         ].filter(Boolean);
@@ -1110,10 +1171,12 @@
       return aTime - bTime;
     });
     const chartOptions = getChartOptions();
-    const scale = buildReportScale(sorted, reportDateIso, chartOptions);
+    const chartItems = chartOptions.showHloc
+      ? sorted.map((item) => ({ ...item, points: reportChartPoints(item, reportDateIso) })) : sorted;
+    const scale = buildReportScale(chartItems, reportDateIso, chartOptions);
     const pendingCharts = [];
 
-    for (const item of sorted) {
+    for (const [index, item] of sorted.entries()) {
       const points = item.points || [];
       const placementFaceValue = item.initialFaceValue ?? item.faceValue;
       const placedAmount = reportDateIso === todayIso() && item.placedSize != null && placementFaceValue > 0
@@ -1179,11 +1242,11 @@
         </aside>
       `;
       historyCharts.appendChild(row);
-      pendingCharts.push({ canvas: row.querySelector("canvas"), volumeCanvas: row.querySelector(".volume-chart"), points });
+      pendingCharts.push({ canvas: row.querySelector("canvas"), volumeCanvas: row.querySelector(".volume-chart"), points, chartPoints: chartItems[index].points });
     }
 
     for (const item of pendingCharts) {
-      drawReportChart(item.canvas, item.points, scale);
+      drawReportChart(item.canvas, item.chartPoints || [], scale);
       if (item.volumeCanvas) drawVolumeChart(item.volumeCanvas, item.points, scale);
     }
     if (window.lucide) window.lucide.createIcons();
@@ -1227,6 +1290,9 @@
             || { alias: aliases[index], secid: knownSecids.get(aliases[index]) || aliases[index], error: result.reason.message }
       ));
       renderQuotes(quotes);
+      if (historyHlocToggle.checked && lastReportItems.length) {
+        renderReport(lastReportItems, reportDateInput.value || todayIso());
+      }
 
       const failures = results.filter((result) => result.status === "rejected").length;
       setStatus(failures ? "bad" : "ok", failures
@@ -1375,6 +1441,9 @@
   intervalSelect.addEventListener("change", restartTimer);
   historyPeriodSelect.addEventListener("change", refreshReport);
   historyPriceToggle.addEventListener("change", () => {
+    renderReport(lastReportItems, reportDateInput.value || todayIso());
+  });
+  historyHlocToggle.addEventListener("change", () => {
     renderReport(lastReportItems, reportDateInput.value || todayIso());
   });
   historyYieldToggle.addEventListener("change", () => {

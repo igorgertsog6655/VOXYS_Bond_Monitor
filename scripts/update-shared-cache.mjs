@@ -87,6 +87,11 @@ function quoteFrom(info, market, alias, secid) {
   return {
     alias, secid, shortname: pick(issue, ["SHORTNAME", "SECNAME"]) || alias,
     board: marketRow.BOARDID || issue.BOARDID || "",
+    intradayHloc: Number(marketRow.NUMTRADES) > 0 ? {
+      date: String(marketRow.SYSTIME || "").slice(0, 10),
+      open: finite(marketRow.OPEN), high: finite(marketRow.HIGH), low: finite(marketRow.LOW),
+      active: marketRow.TRADINGSTATUS !== "N"
+    } : null,
     last: finite(currentPrice), change: finite(pick(marketRow, ["LASTCHANGEPRCNT", "CHANGE"])),
     bid: finite(pick(marketRow, ["BID", "BUYBACKPRICE"])), ask: finite(pick(marketRow, ["OFFER", "SELLBACKPRICE"])),
     yieldValue: finite(pick(marketRow, ["YIELD"])), initialCouponRate: floating.has(secid) ? null : finite(issue.COUPONPERCENT),
@@ -109,6 +114,7 @@ function historyPoint(row) {
   const turnover = finite(row.VALUE);
   return {
     date: row.TRADEDATE,
+    open: finite(row.OPEN), high: finite(row.HIGH), low: finite(row.LOW), hlocClose: finite(row.CLOSE),
     close: finite(pick(row, ["CLOSE", "LEGALCLOSEPRICE", "WAPRICE", "MARKETPRICE2", "PRICE"])),
     ytm: finite(pick(row, ["YIELDCLOSE", "YIELDATWAP", "YIELD", "YIELDTOMATURITY", "EFFECTIVEYIELD"])),
     turnoverRub: turnover, primaryTurnoverRub: board === "PSAU" ? turnover || 0 : 0,
@@ -172,7 +178,8 @@ const quoteResults = await Promise.allSettled(issues.map(async ({ alias, secid }
 
   const old = oldReports.get(secid);
   const recent = old?.points?.length ? old.points.reduce((latest, point) => point.date > latest ? point.date : latest, historyStart) : historyStart;
-  const from = recent > historyStart ? new Date(Date.parse(`${recent}T00:00:00Z`) - 7 * 86400000).toISOString().slice(0, 10) : historyStart;
+  const needsHlocBackfill = old?.points?.some((point) => point.date >= historyStart && point.close != null && !Object.hasOwn(point, "open"));
+  const from = !needsHlocBackfill && recent > historyStart ? new Date(Date.parse(`${recent}T00:00:00Z`) - 7 * 86400000).toISOString().slice(0, 10) : historyStart;
   const params = `from=${from}&till=${today}&iss.meta=off&iss.only=history,history.cursor`;
   let historyRows = await pagedRows(`${api}/history/engines/stock/markets/bonds/securities/${secid}.json?${params}`, "history").catch(() => []);
   const hasPrimary = historyRows.some((row) => String(row.BOARDID || "").toUpperCase() === "PSAU");
