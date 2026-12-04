@@ -724,12 +724,8 @@
     const dateTo = parseDate(reportDateIso);
     const dateFrom = addDays(dateTo, -days);
 
-    const closes = options.showPrice ? items.flatMap((item) => item.points || []).map((point) => point.close).filter(Number.isFinite) : [];
-    if (options.showHloc) {
-      for (const point of items.flatMap((item) => item.points || [])) {
-        if (hasHloc(point)) closes.push(point.low, point.high);
-      }
-    }
+    const closes = (options.showPrice || options.showHloc)
+      ? items.flatMap((item) => item.points || []).map((point) => point.close).filter(Number.isFinite) : [];
     const yields = options.showYield ? items.flatMap((item) => item.points || []).map((point) => point.ytm).filter(Number.isFinite) : [];
 
     const rawPriceMin = closes.length ? Math.min(...closes, 100) : 99;
@@ -974,22 +970,31 @@
     }
 
     const hlocPoints = scale.showHloc ? points.filter(hasHloc) : [];
-    const tickHalf = Math.max(1, Math.min(4, plotW * 86400000 / dateSpan / 3));
+    const bodyHalf = Math.max(1, Math.min(5, plotW * 86400000 / dateSpan / 3));
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(pad.left - bodyHalf, pad.top, plotW + 2 * bodyHalf, plotH);
+    ctx.clip();
     for (const point of hlocPoints) {
       const x = xForDate(point.date);
       const open = yForPrice(point.open);
       const closed = hasHlocClose(point);
       ctx.strokeStyle = !closed ? "#548ba3" : point.hlocClose >= point.open ? "#3a9d72" : "#c85c62";
-      ctx.lineWidth = 1.4;
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(x, yForPrice(point.high)); ctx.lineTo(x, yForPrice(point.low));
-      ctx.moveTo(x - tickHalf, open); ctx.lineTo(x, open);
+      ctx.stroke();
       if (closed) {
         const close = yForPrice(point.hlocClose);
-        ctx.moveTo(x, close); ctx.lineTo(x + tickHalf, close);
+        const height = Math.abs(close - open);
+        ctx.fillRect(x - bodyHalf, height < 1 ? (open + close) / 2 - 0.5 : Math.min(open, close),
+          2 * bodyHalf, Math.max(1, height));
+      } else {
+        ctx.strokeRect(x - bodyHalf, open - 1, 2 * bodyHalf, 2);
       }
-      ctx.stroke();
     }
+    ctx.restore();
     if (scale.showHloc && !hlocPoints.length) {
       ctx.fillStyle = axisColor;
       ctx.textAlign = "left";
