@@ -1004,8 +1004,10 @@
     const lastPrice = scale.showPrice ? drawLine(points, (point) => point.close, yForPrice, "#2d7750", 2.5) : null;
     const lastYield = scale.showYield ? drawLine(points, (point) => point.ytm, yForYield, "#ad6950", 2) : null;
 
+    const labelOutline = getComputedStyle(document.documentElement).getPropertyValue("--panel").trim();
     function labelLastPoint(label, point, offsetY) {
       if (!point) return;
+      ctx.save();
       ctx.font = '700 12px "Source Sans Pro", "Segoe UI", Arial, sans-serif';
       const textWidth = ctx.measureText(label).width;
       const x = Math.min(Math.max(point.x - textWidth - 8, pad.left), width - pad.right - textWidth);
@@ -1013,7 +1015,14 @@
       ctx.fillStyle = point.color;
       ctx.textAlign = "left";
       ctx.textBaseline = "bottom";
+      if (labelOutline) {
+        ctx.strokeStyle = labelOutline;
+        ctx.lineWidth = 3;
+        ctx.lineJoin = "round";
+        ctx.strokeText(label, x, y);
+      }
       ctx.fillText(label, x, y);
+      ctx.restore();
     }
 
     const lastLabels = [
@@ -1439,6 +1448,7 @@
       const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
       try { localStorage.setItem("voxys-monitor:theme", nextTheme); } catch (_) {}
       applyTheme(nextTheme);
+      if (lastReportItems.length) renderReport(lastReportItems, reportDateInput.value || todayIso());
     });
   }
   if (window.lucide) window.lucide.createIcons();
