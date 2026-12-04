@@ -92,10 +92,8 @@
         : comparison.current.value < comparison.weekAgo.value ? "#ff1744" : "#75857c";
       const averageDelta = comparison.current.value - comparison.weekAgo.value;
       const deltaLabel = "(" + (averageDelta > 0 ? "+" : "") + number(averageDelta) + ` ${tr("п.п.", "pp")})`;
-      const deltaX = arrowEndX + 12;
-      labels.push('<text class="weekly-average-delta" x="' + deltaX + '" y="' + (arrowEndY + 4) + '" text-anchor="start" fill="' + arrowColor + '">' + deltaLabel + '</text>');
       const formatValue = (value) => `${number(value)}${price ? "" : "%"}`;
-      labels.push(`<text class="weekly-average-value" x="${arrowStartX-7}" y="${arrowStartY-8}" text-anchor="end" fill="${arrowColor}" style="--average-glow:${arrowColor}"><title>${tr("Средневзвешенное значение 7 дней назад", "Weighted average 7 days earlier")}</title>${formatValue(comparison.weekAgo.value)}</text><text class="weekly-average-value" x="${arrowEndX-7}" y="${arrowEndY-8}" text-anchor="end" fill="${arrowColor}" style="--average-glow:${arrowColor}"><title>${tr("Текущее средневзвешенное значение", "Current weighted average")}</title>${formatValue(comparison.current.value)}</text>`);
+      labels.push(`<text class="weekly-average-value" x="${arrowStartX-8}" y="${arrowStartY}" dominant-baseline="central" text-anchor="end" fill="${arrowColor}" style="--average-glow:${arrowColor}"><title>${tr("Средневзвешенное значение 7 дней назад", "Weighted average 7 days earlier")}</title>${formatValue(comparison.weekAgo.value)}</text><text class="weekly-average-value" x="${arrowEndX+8}" y="${arrowEndY}" dominant-baseline="central" text-anchor="start" fill="${arrowColor}" style="--average-glow:${arrowColor}"><title>${tr("Текущее средневзвешенное значение", "Current weighted average")}</title>${formatValue(comparison.current.value)}<tspan dx="4">${deltaLabel}</tspan></text>`);
       const range = (className, px, highValue, lowValue) => {
         const highY = y(highValue), lowY = y(lowValue);
         return `<g class="${className}" stroke="#75857c"><line x1="${px}" x2="${px}" y1="${highY}" y2="${lowY}" stroke-width="1.5" stroke-dasharray="3 3"/><line x1="${px-4}" x2="${px+4}" y1="${highY}" y2="${highY}"/><line x1="${px-4}" x2="${px+4}" y1="${lowY}" y2="${lowY}"/></g>`;
