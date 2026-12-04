@@ -124,6 +124,9 @@
         <button class="icon-button" id="refreshButton" type="button" title="Обновить сейчас" aria-label="Обновить сейчас" data-en-title="Refresh now" data-en-aria="Refresh now">
           <i data-lucide="refresh-cw" aria-hidden="true"></i>
         </button>
+        <button class="icon-button" id="refreshServerCache" type="button" title="Обновить серверный кэш" aria-label="Обновить серверный кэш" data-en-title="Refresh server cache" data-en-aria="Refresh server cache">
+          <i data-lucide="cloud-upload" aria-hidden="true"></i>
+        </button>
         <label class="interval">
           <span data-en="Report Date">Дата отчета</span>
           <input id="reportDateInput" type="date">
@@ -271,10 +274,24 @@
     </footer>
   </main>
 
+  <dialog id="serverCacheDialog">
+    <form method="dialog">
+      <h2 data-en="GitHub Access">Доступ к GitHub</h2>
+      <label><span data-en="GitHub access token">Ключ доступа GitHub</span>
+        <input id="serverCacheToken" type="password" autocomplete="off" spellcheck="false">
+      </label>
+      <p data-en="Use a token limited to this repository with Actions write access. Saved only in this browser profile.">Нужен ключ только для этого репозитория с правом Actions: Read and write. Он сохраняется только в этом профиле браузера.</p>
+      <button value="run" data-en="Save and Run">Сохранить и запустить</button>
+      <button value="forget" data-en="Forget Token">Удалить ключ</button>
+      <button value="cancel" data-en="Cancel">Отмена</button>
+    </form>
+  </dialog>
+  <p id="serverCacheResult" role="status" hidden></p>
   <script src="./moex-voksis-i18n.js?v=20261203-hloc" defer></script>
   <script src="./assets/lucide.min.js" defer></script>
   <script src="./moex-voksis-cashflow.js?v=20261203-hloc" defer></script>
   <script src="./moex-voksis-yields.js?v=20261203-hloc" defer></script>
   <script src="./moex-voksis-bond-monitor.js?v=20261203-hloc" defer></script>
+  <script src="./moex-voksis-server-cache.js?v=1" defer></script>
 </body>
 </html>
