@@ -778,7 +778,7 @@
     ctx.scale(ratio, ratio);
     const left = (scale.showPrice || scale.showHloc) ? 56 : 18;
     const right = scale.showYield ? 54 : 18;
-    const plotW = Math.max(1, width - left - right);
+    const plotW = Math.max(1, width - left - right - 64);
     const plotH = height - 40;
     const span = scale.dateTo - scale.dateFrom || 1;
     const valid = points.filter((p) => Number.isFinite(p.turnoverRub) && p.turnoverRub >= 0);
@@ -867,7 +867,7 @@
       return;
     }
 
-    const plotW = width - pad.left - pad.right;
+    const plotW = Math.max(1, width - pad.left - pad.right - 64);
     const plotH = height - pad.top - pad.bottom;
     const yieldTickInterval = Math.max(1, Math.ceil(scale.yieldTicks.length / Math.max(1, Math.floor(plotH / 23))));
     const dateSpan = scale.dateTo.getTime() - scale.dateFrom.getTime() || 1;
@@ -1009,8 +1009,7 @@
       if (!point) return;
       ctx.save();
       ctx.font = '700 12px "Source Sans Pro", "Segoe UI", Arial, sans-serif';
-      const textWidth = ctx.measureText(label).width;
-      const x = Math.min(Math.max(point.x - textWidth - 8, pad.left), width - pad.right - textWidth);
+      const x = point.x + 8;
       const y = Math.max(pad.top + 2, point.y + offsetY);
       ctx.fillStyle = point.color;
       ctx.textAlign = "left";
