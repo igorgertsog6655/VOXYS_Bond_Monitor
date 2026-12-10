@@ -32,7 +32,8 @@
   function normalizeSchedule(json) {
     return {
       coupons: rows(json.coupons).map((row) => ({
-        date: row.COUPONDATE, value: finite(row.VALUE), rate: finite(row.VALUEPRC)
+        date: row.COUPONDATE, value: finite(row.VALUE), rate: finite(row.VALUEPRC),
+        number: finite(row.COUPONNUMBER)
       })).filter((row) => /^\d{4}-\d{2}-\d{2}$/.test(row.date || "")),
       amortizations: rows(json.amortizations).map((row) => ({
         date: row.AMORTDATE, value: finite(row.VALUE)
@@ -70,12 +71,12 @@
         && item.date > reportDate && item.date < quote.maturityDate);
       const endDate = selectedOffer?.date || quote.maturityDate;
 
-      function add(date, kind, perBond, type = kind) {
+      function add(date, kind, perBond, type = kind, couponNumber = null) {
         if (!perBond || date > endDate || (kind === "coupon"
           ? date < `${monthKey(reportDate)}-01` : date <= reportDate)) return;
         const key = monthKey(date);
         if (!payments.has(key)) payments.set(key, []);
-        payments.get(key).push({ alias, kind, type, date, amount: perBond * count / million });
+        payments.get(key).push({ alias, kind, type, date, couponNumber, amount: perBond * count / million });
       }
 
       const eventDates = [...new Set([
@@ -104,7 +105,7 @@
               warnings.push(alias);
             }
           }
-          if (value !== null) add(date, "coupon", value);
+          if (value !== null) add(date, "coupon", value, "coupon", coupon.number ?? couponRows.indexOf(coupon) + 1);
         }
         for (const amort of amortRows.filter((row) => row.date === date && date > reportDate && date !== selectedOffer?.date)) {
           const principal = Math.min(remaining, amort.value);
@@ -190,7 +191,8 @@
         const entries = day.payments.map((item) => {
           const color = issues.find(([alias]) => alias === item.alias)?.[1] || "#777";
           const amount = item.amount >= 1 ? `${money.format(item.amount)} ${tr("млн ₽", "m RUR")}` : `${whole.format(item.amount * 1000)} ${tr("тыс. ₽", "k RUR")}`;
-          return `<div class="payment-calendar-entry" style="--issue-color:${color}" title="${bondLabel(item.alias)} · ${typeNames[item.type]} · ${whole.format(item.amount * million)} ${tr("₽", "RUR")}"><span class="payment-calendar-amount">${amount}</span><span class="payment-calendar-detail">${typeNames[item.type]} · ${bondLabel(item.alias)}</span></div>`;
+          const paymentName = typeNames[item.type] + (item.type === "coupon" && item.couponNumber ? ` ${tr("№", "No.")} ${item.couponNumber}` : "");
+          return `<div class="payment-calendar-entry" style="--issue-color:${color}" title="${bondLabel(item.alias)} · ${paymentName} · ${whole.format(item.amount * million)} ${tr("₽", "RUR")}"><span class="payment-calendar-amount">${amount}</span><span class="payment-calendar-detail">${paymentName} · ${bondLabel(item.alias)}</span></div>`;
         }).join("");
         return `<div class="payment-calendar-day${day.inRange ? "" : " is-outside"}${entries ? " has-payment" : ""}${day.dayOff ? " is-day-off" : ""}" aria-label="${day.date}${day.dayOff ? tr(" · Выходной или праздничный день", " · Weekend or public holiday") : ""}"><span class="payment-calendar-date">${day.day}</span>${entries}</div>`;
       }).join("");
