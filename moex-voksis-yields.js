@@ -43,7 +43,7 @@
       const boundary = cursor.getTime() - 12 * 60 * 60 * 1000;
       if (boundary < from) continue;
       const position = x(boundary);
-      lines += `<line class="combined-grid-line yield-week-divider" x1="${position}" x2="${position}" y1="${top}" y2="${bottom}" stroke="#d4ddd7" stroke-opacity="0.25" stroke-width="0.35" vector-effect="non-scaling-stroke"/>`;
+      lines += `<line class="combined-grid-line yield-week-divider" x1="${position}" x2="${position}" y1="${top}" y2="${bottom}" stroke="#d4ddd7" stroke-opacity="0.25" stroke-dasharray="3 4" stroke-width="0.35" vector-effect="non-scaling-stroke"/>`;
     }
     return lines;
   }
@@ -79,7 +79,7 @@
       next.setUTCMonth(next.getUTCMonth() + 1);
       const boundary = cursor.getTime() - 43200000;
       const monthX = left + (boundary - start) / span * (width - left - right);
-      if (boundary >= start) ticks.push(`<line class="yield-month-divider combined-grid-line" x1="${monthX}" x2="${monthX}" y1="${top}" y2="${height-bottom}" stroke="#d4ddd7" stroke-opacity="0.45" stroke-dasharray="3 4" stroke-width="0.5" vector-effect="non-scaling-stroke"/>`);
+      if (boundary >= start) ticks.push(`<line class="yield-month-divider combined-grid-line" x1="${monthX}" x2="${monthX}" y1="${top}" y2="${height-bottom}" stroke="#d4ddd7" stroke-opacity="0.45" stroke-width="0.5" vector-effect="non-scaling-stroke"/>`);
       cursor.setUTCMonth(cursor.getUTCMonth() + 1);
     }
     ticks.push(weekDividers(start, timestamp(to), (time) => left + (time - start) / span * (width - left - right), top, height - bottom));

@@ -930,7 +930,7 @@
     ctx.strokeStyle = "#ebeee7";
     ctx.globalAlpha = 0.45;
     ctx.lineWidth = 1;
-    ctx.setLineDash([2, 5]);
+    ctx.setLineDash([]);
     for (const date of scale.monthTicks) {
       const x = xForDate(toIsoDate(date)) - 43200000 / dateSpan * plotW;
       if (x < pad.left) continue;
