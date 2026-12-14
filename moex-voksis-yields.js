@@ -40,7 +40,9 @@
     let lines = "";
     for (; cursor.getTime() <= to; cursor.setUTCDate(cursor.getUTCDate() + 7)) {
       if (cursor.getUTCDate() === 1) continue;
-      const position = x(cursor.getTime());
+      const boundary = cursor.getTime() - 12 * 60 * 60 * 1000;
+      if (boundary < from) continue;
+      const position = x(boundary);
       lines += `<line class="combined-grid-line yield-week-divider" x1="${position}" x2="${position}" y1="${top}" y2="${bottom}" stroke="#d4ddd7" stroke-opacity="0.25" stroke-width="0.35" vector-effect="non-scaling-stroke"/>`;
     }
     return lines;
