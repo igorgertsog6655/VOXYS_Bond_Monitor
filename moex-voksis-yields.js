@@ -34,6 +34,17 @@
       weekValues: weekly.map((entry) => ({ item: entry.item, point: entry.weekAgo, value: entry.weekAgo[field] }))
     };
   }
+  function weekDividers(from, to, x, top, bottom) {
+    const cursor = new Date(from);
+    cursor.setUTCDate(cursor.getUTCDate() + (8 - cursor.getUTCDay()) % 7);
+    let lines = "";
+    for (; cursor.getTime() <= to; cursor.setUTCDate(cursor.getUTCDate() + 7)) {
+      if (cursor.getUTCDate() === 1) continue;
+      const position = x(cursor.getTime());
+      lines += `<line class="combined-grid-line yield-week-divider" x1="${position}" x2="${position}" y1="${top}" y2="${bottom}" stroke="#d4ddd7" stroke-opacity="0.25" stroke-width="0.35" vector-effect="non-scaling-stroke"/>`;
+    }
+    return lines;
+  }
   function renderLineChart(items, from, to, price = false) {
     const field = price ? "close" : "ytm";
     const series = items.map((item) => ({ ...item, points: (item.points || []).filter((p) => p.date >= from && p.date <= to && Number.isFinite(p[field])) }));
@@ -67,6 +78,7 @@
       if (cursor.getTime() >= start) ticks.push(`<line class="yield-month-divider combined-grid-line" x1="${x(date)}" x2="${x(date)}" y1="${top}" y2="${height-bottom}" stroke="#d4ddd7" stroke-opacity="0.45" stroke-dasharray="3 4" stroke-width="0.5" vector-effect="non-scaling-stroke"/>`);
       cursor.setUTCMonth(cursor.getUTCMonth() + 1);
     }
+    ticks.push(weekDividers(start, timestamp(to), (time) => left + (time - start) / span * (width - left - right), top, height - bottom));
     const lines = series.map((item) => {
       const color = colors[item.alias] || "#777";
       const path = item.points.map((p, i) => `${i ? "L" : "M"}${x(p.date)} ${y(p[field])}`).join(" ");
@@ -174,6 +186,7 @@
       grid += `<text class="volume-month-label" x="${x(middle)}" y="${height-8}" text-anchor="middle">${date.slice(5,7)}/${date.slice(2,4)}</text>`;
       cursor.setUTCMonth(cursor.getUTCMonth()+1);
     }
+    grid += weekDividers(start, end, x, top, height - bottom);
     const barWidth = Math.max(1, Math.min(12, (width-left-right)*86400000/span*.75));
     const bars = days.map(([date, amount, primary]) => {
       const center = x(Date.parse(date+"T00:00:00Z"));
