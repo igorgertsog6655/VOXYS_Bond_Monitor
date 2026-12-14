@@ -77,7 +77,9 @@
       const date = cursor.toISOString().slice(0, 10);
       const next = new Date(cursor);
       next.setUTCMonth(next.getUTCMonth() + 1);
-      if (cursor.getTime() >= start) ticks.push(`<line class="yield-month-divider combined-grid-line" x1="${x(date)}" x2="${x(date)}" y1="${top}" y2="${height-bottom}" stroke="#d4ddd7" stroke-opacity="0.45" stroke-dasharray="3 4" stroke-width="0.5" vector-effect="non-scaling-stroke"/>`);
+      const boundary = cursor.getTime() - 43200000;
+      const monthX = left + (boundary - start) / span * (width - left - right);
+      if (boundary >= start) ticks.push(`<line class="yield-month-divider combined-grid-line" x1="${monthX}" x2="${monthX}" y1="${top}" y2="${height-bottom}" stroke="#d4ddd7" stroke-opacity="0.45" stroke-dasharray="3 4" stroke-width="0.5" vector-effect="non-scaling-stroke"/>`);
       cursor.setUTCMonth(cursor.getUTCMonth() + 1);
     }
     ticks.push(weekDividers(start, timestamp(to), (time) => left + (time - start) / span * (width - left - right), top, height - bottom));
@@ -182,7 +184,8 @@
     while (cursor.getTime() <= end) {
       const next = new Date(cursor);
       next.setUTCMonth(next.getUTCMonth()+1);
-      if (cursor.getTime() >= start) grid += `<line class="combined-grid-line" x1="${x(cursor.getTime())}" x2="${x(cursor.getTime())}" y1="${top}" y2="${height-bottom}" stroke="#d4ddd7" stroke-opacity="0.45" stroke-dasharray="3 4" stroke-width="0.5"/>`;
+      const boundary = cursor.getTime() - 43200000;
+      if (boundary >= start) grid += `<line class="combined-grid-line" x1="${x(boundary)}" x2="${x(boundary)}" y1="${top}" y2="${height-bottom}" stroke="#d4ddd7" stroke-opacity="0.45" stroke-dasharray="3 4" stroke-width="0.5"/>`;
       const middle = (Math.max(start, cursor.getTime()) + Math.min(end, next.getTime())) / 2;
       const date = cursor.toISOString();
       grid += `<text class="volume-month-label" x="${x(middle)}" y="${height-8}" text-anchor="middle">${date.slice(5,7)}/${date.slice(2,4)}</text>`;

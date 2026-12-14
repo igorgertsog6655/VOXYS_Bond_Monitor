@@ -932,7 +932,8 @@
     ctx.lineWidth = 1;
     ctx.setLineDash([2, 5]);
     for (const date of scale.monthTicks) {
-      const x = xForDate(toIsoDate(date));
+      const x = xForDate(toIsoDate(date)) - 43200000 / dateSpan * plotW;
+      if (x < pad.left) continue;
       ctx.beginPath();
       ctx.moveTo(x, pad.top);
       ctx.lineTo(x, height - pad.bottom);
