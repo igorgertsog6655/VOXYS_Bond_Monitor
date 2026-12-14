@@ -43,7 +43,7 @@
       const boundary = cursor.getTime() - 12 * 60 * 60 * 1000;
       if (boundary < from) continue;
       const position = x(boundary);
-      lines += `<line class="combined-grid-line yield-week-divider" x1="${position}" x2="${position}" y1="${top}" y2="${bottom}" stroke="#d4ddd7" stroke-opacity="0.25" stroke-dasharray="3 4" stroke-width="0.35" vector-effect="non-scaling-stroke"/>`;
+      lines += `<line class="combined-grid-line yield-week-divider" x1="${position}" x2="${position}" y1="${top}" y2="${bottom}" stroke="#d4ddd7" stroke-opacity="0.25" stroke-dasharray="3 4" stroke-width="0.525" vector-effect="non-scaling-stroke"/>`;
     }
     return lines;
   }
@@ -58,7 +58,7 @@
       ...(comparison.weekAgo ? [comparison.weekAgo.value] : [])
     ];
     if (!values.length) return `<p class="cashflow-empty">${tr("Нет данных для выбранных выпусков.", "No data for the selected bonds.")}</p>`;
-    const step = price ? 1 : 2;
+    const step = 5;
     const min = Math.floor(Math.min(...values, ...(price ? [100] : [])) / step) * step;
     const max = Math.max(min + step, Math.ceil(Math.max(...values, ...(price ? [100] : [])) / step) * step);
     const width = 1000, height = 154, left = 56, right = 92, top = 12, bottom = 20;

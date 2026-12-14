@@ -730,26 +730,26 @@
 
     const rawPriceMin = closes.length ? Math.min(...closes, 100) : 99;
     const rawPriceMax = closes.length ? Math.max(...closes, 100) : 101;
-    let priceMin = Math.floor(rawPriceMin);
-    let priceMax = Math.ceil(rawPriceMax);
+    let priceMin = Math.floor(rawPriceMin / 5) * 5;
+    let priceMax = Math.ceil(rawPriceMax / 5) * 5;
     if (priceMin === priceMax) {
-      priceMin -= 1;
-      priceMax += 1;
+      priceMin -= 5;
+      priceMax += 5;
     }
 
-    const yieldMin = yields.length ? Math.floor(Math.min(...yields) / 2) * 2 : 0;
-    const yieldMax = yields.length ? Math.ceil(Math.max(...yields) / 2) * 2 : 2;
-    const normalizedYieldMin = yieldMin === yieldMax ? yieldMin - 1 : yieldMin;
-    const normalizedYieldMax = yieldMin === yieldMax ? yieldMax + 1 : yieldMax;
+    const yieldMin = yields.length ? Math.floor(Math.min(...yields) / 5) * 5 : 0;
+    const yieldMax = yields.length ? Math.ceil(Math.max(...yields) / 5) * 5 : 5;
+    const normalizedYieldMin = yieldMin === yieldMax ? yieldMin - 5 : yieldMin;
+    const normalizedYieldMax = yieldMin === yieldMax ? yieldMax + 5 : yieldMax;
 
     const priceTicks = [];
     if (options.showPrice || options.showHloc) {
-      for (let value = priceMax; value >= priceMin; value -= 1) priceTicks.push(value);
+      for (let value = priceMax; value >= priceMin; value -= 5) priceTicks.push(value);
     }
 
     const yieldTicks = [];
     if (options.showYield) {
-      for (let value = normalizedYieldMax; value >= normalizedYieldMin; value -= 2) yieldTicks.push(value);
+      for (let value = normalizedYieldMax; value >= normalizedYieldMin; value -= 5) yieldTicks.push(value);
     }
 
     return {
